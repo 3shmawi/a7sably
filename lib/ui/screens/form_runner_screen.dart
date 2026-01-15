@@ -1,11 +1,12 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../engine/form_engine.dart';
-import '../widgets/field_list_item.dart';
+import '../widgets/debug_values_card.dart';
+import '../widgets/field_renderer.dart';
+import '../widgets/form_header_card.dart';
+import '../widgets/schema_issues_card.dart';
 
-/// Main calculation interface screen
-/// 
-/// Displays the form definition loaded from JSON with beautiful Material 3 design.
-/// Shows loading states, error states, and the main calculation interface.
+/// Main calculation interface screen with input widgets
 class FormRunnerScreen extends StatefulWidget {
   const FormRunnerScreen({super.key});
 
@@ -24,13 +25,36 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
   }
 
   Future<void> _loadForm() async {
-    await _engine.loadForm('assets/forms/average_calc.json');
+    await _engine.loadForm();
   }
 
   @override
   void dispose() {
     _engine.dispose();
     super.dispose();
+  }
+
+  void _showValuesDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Current Values'),
+          content: SingleChildScrollView(
+            child: SelectableText(
+              const JsonEncoder.withIndent('  ').convert(_engine.values),
+              style: const TextStyle(fontFamily: 'monospace'),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -44,15 +68,15 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
             return _buildLoadingState(context);
           }
 
-          if (_engine.error != null) {
+          if (_engine.isError) {
             return _buildErrorState(context);
           }
 
-          if (_engine.formDefinition == null) {
-            return _buildEmptyState(context);
+          if (_engine.isReady) {
+            return _buildMainContent(context);
           }
 
-          return _buildMainContent(context);
+          return _buildIdleState(context);
         },
       ),
     );
@@ -71,6 +95,14 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
         ),
       ),
       title: Text(title),
+      actions: [
+        if (_engine.isReady)
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _loadForm,
+            tooltip: 'Reload form',
+          ),
+      ],
     );
   }
 
@@ -87,6 +119,29 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
           Text(
             'Loading calculator...',
             style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIdleState(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.inbox_outlined,
+            size: 64,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No form loaded',
+            style: theme.textTheme.titleLarge?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
@@ -122,7 +177,7 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  _engine.error ?? 'Unknown error occurred',
+                  _engine.errorMessage ?? 'Unknown error occurred',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -142,21 +197,7 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Text(
-        'No form loaded',
-        style: theme.textTheme.bodyLarge?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-
   Widget _buildMainContent(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final form = _engine.formDefinition!;
 
     return SingleChildScrollView(
@@ -165,96 +206,34 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header Card with title, description, and metadata
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.calculate,
-                          size: 32,
-                          color: colorScheme.primary,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            form.title,
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (form.description.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        form.description,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _buildInfoChip(
-                          context,
-                          icon: Icons.rule,
-                          label: 'Validate: ${form.settings.validateOn}',
-                        ),
-                        _buildInfoChip(
-                          context,
-                          icon: Icons.precision_manufacturing,
-                          label: 'Precision: ${form.settings.decimalPrecision}',
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            // Header card
+            FormHeaderCard(form: form),
 
             const SizedBox(height: 24),
 
-            // Input Fields Section
-            Row(
-              children: [
-                Icon(
-                  Icons.input,
-                  size: 20,
-                  color: colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Input Parameters',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            // Field list
-            ...form.fields.map((field) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: FieldListItem(field: field),
-              );
-            }),
-
-            // Future sections placeholder (for visual feedback)
-            if (form.computed.isNotEmpty) ...[
+            // Schema issues (if any)
+            if (_engine.hasSchemaErrors) ...[
+              SchemaIssuesCard(issues: _engine.schemaIssues),
               const SizedBox(height: 24),
+            ],
+
+            // Input fields (only if no schema errors)
+            if (_engine.canRenderForm) ...[
+              _buildInputFieldsSection(context),
+              const SizedBox(height: 24),
+
+              // Submit button
+              _buildSubmitButton(context),
+              const SizedBox(height: 24),
+            ],
+
+            // Debug values card
+            DebugValuesCard(values: _engine.values),
+
+            const SizedBox(height: 24),
+
+            // Future sections placeholders
+            if (form.computed.isNotEmpty) ...[
               _buildFutureSectionPlaceholder(
                 context,
                 icon: Icons.functions,
@@ -262,10 +241,10 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
                 count: form.computed.length,
                 milestone: 'Milestone 4',
               ),
+              const SizedBox(height: 16),
             ],
 
             if (form.rules.isNotEmpty) ...[
-              const SizedBox(height: 16),
               _buildFutureSectionPlaceholder(
                 context,
                 icon: Icons.rule_folder,
@@ -273,10 +252,10 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
                 count: form.rules.length,
                 milestone: 'Milestone 6',
               ),
+              const SizedBox(height: 16),
             ],
 
             if (form.resultMessages.isNotEmpty) ...[
-              const SizedBox(height: 16),
               _buildFutureSectionPlaceholder(
                 context,
                 icon: Icons.message,
@@ -291,33 +270,58 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
     );
   }
 
-  Widget _buildInfoChip(BuildContext context, {required IconData icon, required String label}) {
+  Widget _buildInputFieldsSection(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final form = _engine.formDefinition!;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 16,
-            color: colorScheme.onSecondaryContainer,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSecondaryContainer,
-              fontWeight: FontWeight.w500,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Section header
+        Row(
+          children: [
+            Icon(
+              Icons.input,
+              size: 20,
+              color: colorScheme.primary,
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            Text(
+              'Input Fields',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: colorScheme.onSurface,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 12),
+
+        // Field list
+        ...form.fields.map((field) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: FieldRenderer(
+              field: field,
+              engine: _engine,
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildSubmitButton(BuildContext context) {
+    final form = _engine.formDefinition!;
+
+    return ElevatedButton.icon(
+      onPressed: _showValuesDialog,
+      icon: const Icon(Icons.check_circle_outline),
+      label: Text(form.settings.submitButtonText),
+      style: ElevatedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: 16),
       ),
     );
   }
@@ -333,7 +337,7 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
     final colorScheme = theme.colorScheme;
 
     return Card(
-      color: colorScheme.surfaceVariant.withOpacity(0.3),
+      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -356,7 +360,7 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
                   Text(
                     'Coming in $milestone',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant.withOpacity(0.7),
+                      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                       fontStyle: FontStyle.italic,
                     ),
                   ),
@@ -365,7 +369,7 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
             ),
             Icon(
               Icons.lock_outline,
-              color: colorScheme.onSurfaceVariant.withOpacity(0.5),
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
             ),
           ],
         ),
