@@ -5,6 +5,7 @@ import '../widgets/debug_values_card.dart';
 import '../widgets/field_renderer.dart';
 import '../widgets/form_header_card.dart';
 import '../widgets/schema_issues_card.dart';
+import '../widgets/validation_summary_banner.dart';
 
 /// Main calculation interface screen with input widgets
 class FormRunnerScreen extends StatefulWidget {
@@ -16,6 +17,7 @@ class FormRunnerScreen extends StatefulWidget {
 
 class _FormRunnerScreenState extends State<FormRunnerScreen> {
   late final FormEngine _engine;
+  final Map<String, GlobalKey> _fieldKeys = {};
 
   @override
   void initState() {
@@ -26,12 +28,67 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
 
   Future<void> _loadForm() async {
     await _engine.loadForm();
+    // Create keys for each field
+    if (_engine.formDefinition != null) {
+      for (final field in _engine.formDefinition!.fields) {
+        _fieldKeys[field.id] = GlobalKey();
+      }
+    }
   }
 
   @override
   void dispose() {
     _engine.dispose();
     super.dispose();
+  }
+
+  void _scrollToFirstError() {
+    if (_engine.formDefinition == null) return;
+
+    // Find first field with error
+    for (final field in _engine.formDefinition!.fields) {
+      final error = _engine.getError(field.id);
+      if (error != null) {
+        final key = _fieldKeys[field.id];
+        if (key?.currentContext != null) {
+          Scrollable.ensureVisible(
+            key!.currentContext!,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            alignment: 0.2, // Show field near top of screen
+          );
+          break;
+        }
+      }
+    }
+  }
+
+  void _onSubmit() {
+    final isValid = _engine.submit();
+
+    if (!isValid) {
+      // Scroll to first error
+      _scrollToFirstError();
+      return;
+    }
+
+    // Show success
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Row(
+          children: [
+            Icon(Icons.check_circle, color: Colors.white),
+            SizedBox(width: 8),
+            Text('Valid ✅'),
+          ],
+        ),
+        backgroundColor: Colors.green,
+        duration: Duration(seconds: 2),
+      ),
+    );
+
+    // Show values dialog
+    _showValuesDialog();
   }
 
   void _showValuesDialog() {
@@ -200,73 +257,91 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
   Widget _buildMainContent(BuildContext context) {
     final form = _engine.formDefinition!;
 
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header card
-            FormHeaderCard(form: form),
-
-            const SizedBox(height: 24),
-
-            // Schema issues (if any)
-            if (_engine.hasSchemaErrors) ...[
-              SchemaIssuesCard(issues: _engine.schemaIssues),
-              const SizedBox(height: 24),
-            ],
-
-            // Input fields (only if no schema errors)
-            if (_engine.canRenderForm) ...[
-              _buildInputFieldsSection(context),
-              const SizedBox(height: 24),
-
-              // Submit button
-              _buildSubmitButton(context),
-              const SizedBox(height: 24),
-            ],
-
-            // Debug values card
-            DebugValuesCard(values: _engine.values),
-
-            const SizedBox(height: 24),
-
-            // Future sections placeholders
-            if (form.computed.isNotEmpty) ...[
-              _buildFutureSectionPlaceholder(
-                context,
-                icon: Icons.functions,
-                title: 'Computed Fields',
-                count: form.computed.length,
-                milestone: 'Milestone 4',
-              ),
-              const SizedBox(height: 16),
-            ],
-
-            if (form.rules.isNotEmpty) ...[
-              _buildFutureSectionPlaceholder(
-                context,
-                icon: Icons.rule_folder,
-                title: 'Validation Rules',
-                count: form.rules.length,
-                milestone: 'Milestone 6',
-              ),
-              const SizedBox(height: 16),
-            ],
-
-            if (form.resultMessages.isNotEmpty) ...[
-              _buildFutureSectionPlaceholder(
-                context,
-                icon: Icons.message,
-                title: 'Result Messages',
-                count: form.resultMessages.length,
-                milestone: 'Milestone 7',
-              ),
-            ],
-          ],
+    return Column(
+      children: [
+        // Validation error banner
+        ListenableBuilder(
+          listenable: _engine,
+          builder: (context, _) {
+            return ValidationSummaryBanner(
+              errors: _engine.fieldErrors,
+              onTap: _scrollToFirstError,
+            );
+          },
         ),
-      ),
+
+        // Scrollable content
+        Expanded(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Header card
+                  FormHeaderCard(form: form),
+
+                  const SizedBox(height: 24),
+
+                  // Schema issues (if any)
+                  if (_engine.hasSchemaErrors) ...[
+                    SchemaIssuesCard(issues: _engine.schemaIssues),
+                    const SizedBox(height: 24),
+                  ],
+
+                  // Input fields (only if no schema errors)
+                  if (_engine.canRenderForm) ...[
+                    _buildInputFieldsSection(context),
+                    const SizedBox(height: 24),
+
+                    // Submit button
+                    _buildSubmitButton(context),
+                    const SizedBox(height: 24),
+                  ],
+
+                  // Debug values card
+                  DebugValuesCard(values: _engine.values),
+
+                  const SizedBox(height: 24),
+
+                  // Future sections placeholders
+                  if (form.computed.isNotEmpty) ...[
+                    _buildFutureSectionPlaceholder(
+                      context,
+                      icon: Icons.functions,
+                      title: 'Computed Fields',
+                      count: form.computed.length,
+                      milestone: 'Milestone 4',
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  if (form.rules.isNotEmpty) ...[
+                    _buildFutureSectionPlaceholder(
+                      context,
+                      icon: Icons.rule_folder,
+                      title: 'Validation Rules',
+                      count: form.rules.length,
+                      milestone: 'Milestone 6',
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  if (form.resultMessages.isNotEmpty) ...[
+                    _buildFutureSectionPlaceholder(
+                      context,
+                      icon: Icons.message,
+                      title: 'Result Messages',
+                      count: form.resultMessages.length,
+                      milestone: 'Milestone 7',
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -302,6 +377,7 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
         // Field list
         ...form.fields.map((field) {
           return Padding(
+            key: _fieldKeys[field.id],
             padding: const EdgeInsets.only(bottom: 12),
             child: FieldRenderer(
               field: field,
@@ -317,7 +393,7 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
     final form = _engine.formDefinition!;
 
     return ElevatedButton.icon(
-      onPressed: _showValuesDialog,
+      onPressed: _onSubmit,
       icon: const Icon(Icons.check_circle_outline),
       label: Text(form.settings.submitButtonText),
       style: ElevatedButton.styleFrom(
