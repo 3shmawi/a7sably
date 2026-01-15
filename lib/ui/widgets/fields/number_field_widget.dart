@@ -62,57 +62,65 @@ class _NumberFieldWidgetState extends State<NumberFieldWidget> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Label with required indicator
-            Row(
+    return ListenableBuilder(
+      listenable: widget.engine,
+      builder: (context, _) {
+        final errorText = widget.engine.getError(widget.field.id);
+
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    widget.field.label,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: widget.field.required ? FontWeight.bold : FontWeight.normal,
+                // Label with required indicator
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.field.label,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: widget.field.required ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (widget.field.required)
+                      Icon(
+                        Icons.star,
+                        size: 16,
+                        color: colorScheme.error,
+                      ),
+                  ],
                 ),
-                if (widget.field.required)
-                  Icon(
-                    Icons.star,
-                    size: 16,
-                    color: colorScheme.error,
+
+                const SizedBox(height: 12),
+
+                // Input field
+                TextField(
+                  controller: _controller,
+                  keyboardType: FieldTypeUI.keyboardFor(widget.field.type),
+                  inputFormatters: FieldTypeUI.formattersFor(
+                    widget.field.type,
+                    allowDecimal: _allowDecimal(),
                   ),
+                  decoration: InputDecoration(
+                    hintText: widget.field.ui?.hint,
+                    prefixIcon: Icon(FieldTypeUI.iconFor(widget.field.type)),
+                    errorText: errorText,
+                  ),
+                  onChanged: _onChanged,
+                ),
+
+                // Constraints info
+                if (widget.field.constraints != null) ...[
+                  const SizedBox(height: 8),
+                  _buildConstraintsInfo(context),
+                ],
               ],
             ),
-
-            const SizedBox(height: 12),
-
-            // Input field
-            TextField(
-              controller: _controller,
-              keyboardType: FieldTypeUI.keyboardFor(widget.field.type),
-              inputFormatters: FieldTypeUI.formattersFor(
-                widget.field.type,
-                allowDecimal: _allowDecimal(),
-              ),
-              decoration: InputDecoration(
-                hintText: widget.field.ui?.hint,
-                prefixIcon: Icon(FieldTypeUI.iconFor(widget.field.type)),
-              ),
-              onChanged: _onChanged,
-            ),
-
-            // Constraints info
-            if (widget.field.constraints != null) ...[
-              const SizedBox(height: 8),
-              _buildConstraintsInfo(context),
-            ],
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
