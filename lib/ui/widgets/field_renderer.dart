@@ -11,11 +11,17 @@ import 'fields/unsupported_field_widget.dart';
 class FieldRenderer extends StatelessWidget {
   final FieldDefinition field;
   final FormEngine engine;
+  final FocusNode? focusNode;
+  final TextInputAction? textInputAction;
+  final VoidCallback? onFieldSubmitted;
 
   const FieldRenderer({
     super.key,
     required this.field,
     required this.engine,
+    this.focusNode,
+    this.textInputAction,
+    this.onFieldSubmitted,
   });
 
   @override
@@ -28,10 +34,22 @@ class FieldRenderer extends StatelessWidget {
     // Render appropriate widget based on type
     switch (field.type.toLowerCase()) {
       case 'number':
-        return NumberFieldWidget(field: field, engine: engine);
+        return NumberFieldWidget(
+          field: field,
+          engine: engine,
+          focusNode: focusNode,
+          textInputAction: textInputAction,
+          onFieldSubmitted: onFieldSubmitted,
+        );
       
       case 'text':
-        return TextFieldWidget(field: field, engine: engine);
+        return TextFieldWidget(
+          field: field,
+          engine: engine,
+          focusNode: focusNode,
+          textInputAction: textInputAction,
+          onFieldSubmitted: onFieldSubmitted,
+        );
       
       case 'select':
       case 'dropdown':

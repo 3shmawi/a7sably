@@ -18,6 +18,7 @@ class FormRunnerScreen extends StatefulWidget {
 class _FormRunnerScreenState extends State<FormRunnerScreen> {
   late final FormEngine _engine;
   final Map<String, GlobalKey> _fieldKeys = {};
+  final Map<String, FocusNode> _focusNodes = {};
 
   @override
   void initState() {
@@ -28,18 +29,80 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
 
   Future<void> _loadForm() async {
     await _engine.loadForm();
-    // Create keys for each field
+    // Create keys and focus nodes for each field
     if (_engine.formDefinition != null) {
       for (final field in _engine.formDefinition!.fields) {
         _fieldKeys[field.id] = GlobalKey();
+        
+        // Create focus nodes only for focusable field types
+        if (_isFocusableFieldType(field.type)) {
+          _focusNodes[field.id] = FocusNode();
+        }
       }
     }
   }
 
   @override
   void dispose() {
+    // Dispose all focus nodes
+    for (final focusNode in _focusNodes.values) {
+      focusNode.dispose();
+    }
     _engine.dispose();
     super.dispose();
+  }
+
+  /// Returns true if the field type is focusable (text/number inputs)
+  bool _isFocusableFieldType(String type) {
+    return type == 'text' || type == 'number';
+  }
+
+  /// Returns the list of focusable field IDs in order
+  List<String> _getFocusableFieldIds() {
+    if (_engine.formDefinition == null) return [];
+    return _engine.formDefinition!.fields
+        .where((field) => _isFocusableFieldType(field.type))
+        .map((field) => field.id)
+        .toList();
+  }
+
+  /// Returns true if this is the last focusable field
+  bool _isLastFocusable(String fieldId) {
+    final focusableIds = _getFocusableFieldIds();
+    return focusableIds.isNotEmpty && focusableIds.last == fieldId;
+  }
+
+  /// Moves focus to the next focusable field
+  void _focusNext(String currentFieldId) {
+    final focusableIds = _getFocusableFieldIds();
+    final currentIndex = focusableIds.indexOf(currentFieldId);
+    
+    if (currentIndex >= 0 && currentIndex < focusableIds.length - 1) {
+      final nextFieldId = focusableIds[currentIndex + 1];
+      final nextFocusNode = _focusNodes[nextFieldId];
+      
+      if (nextFocusNode != null) {
+        nextFocusNode.requestFocus();
+        
+        // Scroll to the next field
+        final nextKey = _fieldKeys[nextFieldId];
+        if (nextKey?.currentContext != null) {
+          Scrollable.ensureVisible(
+            nextKey!.currentContext!,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+          );
+        }
+      }
+    } else {
+      // Last field - unfocus to close keyboard
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
+  }
+
+  /// Unfocuses all inputs (closes keyboard)
+  void _unfocusAll() {
+    FocusManager.instance.primaryFocus?.unfocus();
   }
 
   void _scrollToFirstError() {
@@ -118,23 +181,27 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: _buildAppBar(context),
-      body: ListenableBuilder(
-        listenable: _engine,
-        builder: (context, _) {
-          if (_engine.isLoading) {
-            return _buildLoadingState(context);
-          }
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: _unfocusAll,
+        child: ListenableBuilder(
+          listenable: _engine,
+          builder: (context, _) {
+            if (_engine.isLoading) {
+              return _buildLoadingState(context);
+            }
 
-          if (_engine.isError) {
-            return _buildErrorState(context);
-          }
+            if (_engine.isError) {
+              return _buildErrorState(context);
+            }
 
-          if (_engine.isReady) {
-            return _buildMainContent(context);
-          }
+            if (_engine.isReady) {
+              return _buildMainContent(context);
+            }
 
-          return _buildIdleState(context);
-        },
+            return _buildIdleState(context);
+          },
+        ),
       ),
     );
   }
@@ -376,12 +443,21 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
 
         // Field list
         ...form.fields.map((field) {
+          final focusNode = _focusNodes[field.id];
+          final isLastFocusable = _isLastFocusable(field.id);
+          final textInputAction = isLastFocusable 
+              ? TextInputAction.done 
+              : TextInputAction.next;
+          
           return Padding(
             key: _fieldKeys[field.id],
             padding: const EdgeInsets.only(bottom: 12),
             child: FieldRenderer(
               field: field,
               engine: _engine,
+              focusNode: focusNode,
+              textInputAction: textInputAction,
+              onFieldSubmitted: () => _focusNext(field.id),
             ),
           );
         }),

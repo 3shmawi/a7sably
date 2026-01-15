@@ -7,11 +7,17 @@ import '../../field_type_ui.dart';
 class TextFieldWidget extends StatefulWidget {
   final FieldDefinition field;
   final FormEngine engine;
+  final FocusNode? focusNode;
+  final TextInputAction? textInputAction;
+  final VoidCallback? onFieldSubmitted;
 
   const TextFieldWidget({
     super.key,
     required this.field,
     required this.engine,
+    this.focusNode,
+    this.textInputAction,
+    this.onFieldSubmitted,
   });
 
   @override
@@ -84,13 +90,16 @@ class _TextFieldWidgetState extends State<TextFieldWidget> {
                 // Input field
                 TextField(
                   controller: _controller,
+                  focusNode: widget.focusNode,
                   keyboardType: FieldTypeUI.keyboardFor(widget.field.type),
+                  textInputAction: widget.textInputAction ?? TextInputAction.done,
                   decoration: InputDecoration(
                     hintText: widget.field.ui?.hint,
                     prefixIcon: Icon(FieldTypeUI.iconFor(widget.field.type)),
                     errorText: errorText,
                   ),
                   onChanged: _onChanged,
+                  onSubmitted: (_) => widget.onFieldSubmitted?.call(),
                   maxLength: widget.field.constraints?.maxLength,
                 ),
 

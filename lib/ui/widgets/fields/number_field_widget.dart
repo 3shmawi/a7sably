@@ -7,11 +7,17 @@ import '../../field_type_ui.dart';
 class NumberFieldWidget extends StatefulWidget {
   final FieldDefinition field;
   final FormEngine engine;
+  final FocusNode? focusNode;
+  final TextInputAction? textInputAction;
+  final VoidCallback? onFieldSubmitted;
 
   const NumberFieldWidget({
     super.key,
     required this.field,
     required this.engine,
+    this.focusNode,
+    this.textInputAction,
+    this.onFieldSubmitted,
   });
 
   @override
@@ -98,7 +104,9 @@ class _NumberFieldWidgetState extends State<NumberFieldWidget> {
                 // Input field
                 TextField(
                   controller: _controller,
+                  focusNode: widget.focusNode,
                   keyboardType: FieldTypeUI.keyboardFor(widget.field.type),
+                  textInputAction: widget.textInputAction ?? TextInputAction.done,
                   inputFormatters: FieldTypeUI.formattersFor(
                     widget.field.type,
                     allowDecimal: _allowDecimal(),
@@ -109,6 +117,7 @@ class _NumberFieldWidgetState extends State<NumberFieldWidget> {
                     errorText: errorText,
                   ),
                   onChanged: _onChanged,
+                  onSubmitted: (_) => widget.onFieldSubmitted?.call(),
                 ),
 
                 // Constraints info
