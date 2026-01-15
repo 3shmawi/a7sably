@@ -11,6 +11,9 @@ import 'graph/graph_issue.dart';
 import 'rules/rule_engine.dart';
 import 'rules/rule_issue.dart';
 import 'rules/rule_result.dart';
+import 'results/result_engine.dart';
+import 'results/result_issue.dart';
+import 'results/result_output.dart';
 
 /// Core engine for managing form state and computation orchestration
 /// 
@@ -49,6 +52,12 @@ class FormEngine extends ChangeNotifier {
   
   /// Rule evaluation issues
   List<RuleIssue> _ruleIssues = [];
+  
+  /// Result message outputs
+  List<ResultOutput> _results = [];
+  
+  /// Result evaluation issues
+  List<ResultIssue> _resultIssues = [];
 
   // Getters
   FormDefinition? get formDefinition => _formDefinition;
@@ -63,6 +72,8 @@ class FormEngine extends ChangeNotifier {
   DependencyGraph? get dependencyGraph => _dependencyGraph;
   List<RuleResult> get triggeredRules => List.unmodifiable(_triggeredRules);
   List<RuleIssue> get ruleIssues => List.unmodifiable(_ruleIssues);
+  List<ResultOutput> get results => List.unmodifiable(_results);
+  List<ResultIssue> get resultIssues => List.unmodifiable(_resultIssues);
   
   // Rule result getters
   List<RuleResult> get globalRules =>
@@ -155,9 +166,11 @@ class FormEngine extends ChangeNotifier {
       _fieldErrors[fieldId] = null;
     }
     
-    // Clear previous rule results when input changes
+    // Clear previous rule and result outputs when input changes
     _triggeredRules.clear();
     _ruleIssues.clear();
+    _results.clear();
+    _resultIssues.clear();
     
     // Incremental recompute on change (future feature)
     // For now, compute only on submit
@@ -271,12 +284,35 @@ class FormEngine extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Submits the form after validation, computation, and rules evaluation
+  /// Evaluates result messages
+  void evaluateResults({bool isBlocked = false}) {
+    if (_formDefinition == null) return;
+
+    _results.clear();
+    _resultIssues.clear();
+
+    // Evaluate result messages
+    final evaluation = ResultEngine.evaluate(
+      form: _formDefinition!,
+      values: _values,
+      isBlocked: isBlocked,
+    );
+
+    _results = evaluation.outputs;
+    _resultIssues = evaluation.issues;
+
+    notifyListeners();
+  }
+
+  /// Submits the form after validation, computation, rules, and results evaluation
   /// Returns true if submission is successful (all fields valid and no rule errors)
   bool submit() {
     // Step 1: Validate all input fields
     final isValid = validateAll();
     if (!isValid) {
+      // Clear results on validation failure
+      _results.clear();
+      _resultIssues.clear();
       return false;
     }
 
@@ -287,7 +323,13 @@ class FormEngine extends ChangeNotifier {
     evaluateRules();
 
     // Step 4: Check if any error-level rules triggered
-    if (hasRuleErrors) {
+    final isBlocked = hasRuleErrors;
+    
+    // Step 5: Evaluate result messages
+    // Show results even if blocked (for messages with showWhenBlocked=true)
+    evaluateResults(isBlocked: isBlocked);
+
+    if (isBlocked) {
       return false; // Block submission
     }
 
@@ -303,6 +345,8 @@ class FormEngine extends ChangeNotifier {
     _computedErrors.clear();
     _triggeredRules.clear();
     _ruleIssues.clear();
+    _results.clear();
+    _resultIssues.clear();
     notifyListeners();
   }
 
@@ -319,6 +363,8 @@ class FormEngine extends ChangeNotifier {
     _graphIssues = [];
     _triggeredRules.clear();
     _ruleIssues.clear();
+    _results.clear();
+    _resultIssues.clear();
     notifyListeners();
   }
 

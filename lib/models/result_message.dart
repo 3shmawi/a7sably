@@ -3,13 +3,19 @@ class ResultMessage {
   final String id;
   final String when;
   final String type;
+  final String? title;
   final String message;
+  final int? priority;
+  final bool showWhenBlocked;
 
   const ResultMessage({
     required this.id,
     required this.when,
     required this.type,
+    this.title,
     required this.message,
+    this.priority,
+    this.showWhenBlocked = false,
   });
 
   factory ResultMessage.fromJson(Map<String, dynamic> json) {
@@ -21,7 +27,10 @@ class ResultMessage {
       id: json['id'] as String,
       when: json['when'] as String? ?? '',
       type: json['type'] as String? ?? 'info',
+      title: json['title'] as String?,
       message: json['message'] as String? ?? '',
+      priority: json['priority'] as int?,
+      showWhenBlocked: json['showWhenBlocked'] as bool? ?? false,
     );
   }
 
@@ -30,7 +39,11 @@ class ResultMessage {
       'id': id,
       'when': when,
       'type': type,
+      if (title != null) 'title': title,
       'message': message,
+      if (priority != null) 'priority': priority,
+      if (showWhenBlocked) 'showWhenBlocked': showWhenBlocked,
     };
   }
 }
+

@@ -8,11 +8,15 @@ class FormSettings {
   final String validateOn;
   final int decimalPrecision;
   final String submitButtonText;
+  final String resultStrategy;
+  final String? currencyCode;
 
   const FormSettings({
     required this.validateOn,
     required this.decimalPrecision,
     required this.submitButtonText,
+    this.resultStrategy = 'firstMatch',
+    this.currencyCode,
   });
 
   factory FormSettings.fromJson(Map<String, dynamic> json) {
@@ -20,6 +24,8 @@ class FormSettings {
       validateOn: json['validateOn'] as String? ?? 'submit',
       decimalPrecision: json['decimalPrecision'] as int? ?? 2,
       submitButtonText: json['submitButtonText'] as String? ?? 'Submit',
+      resultStrategy: json['resultStrategy'] as String? ?? 'firstMatch',
+      currencyCode: json['currencyCode'] as String?,
     );
   }
 
@@ -28,6 +34,8 @@ class FormSettings {
       'validateOn': validateOn,
       'decimalPrecision': decimalPrecision,
       'submitButtonText': submitButtonText,
+      'resultStrategy': resultStrategy,
+      if (currencyCode != null) 'currencyCode': currencyCode,
     };
   }
 }

@@ -5,6 +5,7 @@ import '../widgets/computed_fields_card.dart';
 import '../widgets/debug_values_card.dart';
 import '../widgets/field_renderer.dart';
 import '../widgets/form_header_card.dart';
+import '../widgets/results_card.dart';
 import '../widgets/rule_messages_card.dart';
 import '../widgets/schema_issues_card.dart';
 import '../widgets/validation_summary_banner.dart';
@@ -386,22 +387,19 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
                     const SizedBox(height: 24),
                   ],
 
+                  // Result messages section (now active!)
+                  if (_engine.results.isNotEmpty || _engine.resultIssues.isNotEmpty) ...[
+                    ResultsCard(
+                      results: _engine.results,
+                      issues: _engine.resultIssues,
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+
                   // Debug values card
                   DebugValuesCard(values: _engine.values),
 
                   const SizedBox(height: 24),
-
-                  // Future sections placeholders
-
-                  if (form.resultMessages.isNotEmpty) ...[
-                    _buildFutureSectionPlaceholder(
-                      context,
-                      icon: Icons.message,
-                      title: 'Result Messages',
-                      count: form.resultMessages.length,
-                      milestone: 'Milestone 7',
-                    ),
-                  ],
                 ],
               ),
             ),
