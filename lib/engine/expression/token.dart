@@ -8,6 +8,21 @@ enum TokenType {
   divide,
   leftParen,
   rightParen,
+  // Comparison operators
+  greater,
+  greaterEqual,
+  less,
+  lessEqual,
+  equal,
+  notEqual,
+  // Boolean operators
+  and,
+  or,
+  not,
+  // Literals
+  true_,
+  false_,
+  null_,
   eof,
 }
 

@@ -8,6 +8,9 @@ import 'form_schema_validator.dart';
 import 'field_validator.dart';
 import 'graph/dependency_graph.dart';
 import 'graph/graph_issue.dart';
+import 'rules/rule_engine.dart';
+import 'rules/rule_issue.dart';
+import 'rules/rule_result.dart';
 
 /// Core engine for managing form state and computation orchestration
 /// 
@@ -40,6 +43,12 @@ class FormEngine extends ChangeNotifier {
   
   /// Graph issues (cycles, unknown dependencies)
   List<GraphIssue> _graphIssues = [];
+  
+  /// Triggered rules results
+  List<RuleResult> _triggeredRules = [];
+  
+  /// Rule evaluation issues
+  List<RuleIssue> _ruleIssues = [];
 
   // Getters
   FormDefinition? get formDefinition => _formDefinition;
@@ -52,6 +61,15 @@ class FormEngine extends ChangeNotifier {
   Map<String, String?> get computedErrors => Map.unmodifiable(_computedErrors);
   List<GraphIssue> get graphIssues => List.unmodifiable(_graphIssues);
   DependencyGraph? get dependencyGraph => _dependencyGraph;
+  List<RuleResult> get triggeredRules => List.unmodifiable(_triggeredRules);
+  List<RuleIssue> get ruleIssues => List.unmodifiable(_ruleIssues);
+  
+  // Rule result getters
+  List<RuleResult> get globalRules =>
+      _triggeredRules.where((r) => r.isGlobal).toList();
+  List<RuleResult> get ruleErrors =>
+      _triggeredRules.where((r) => r.isError).toList();
+  bool get hasRuleErrors => ruleErrors.isNotEmpty;
 
   // Convenience getters
   bool get isIdle => _state.isIdle;
@@ -137,9 +155,12 @@ class FormEngine extends ChangeNotifier {
       _fieldErrors[fieldId] = null;
     }
     
+    // Clear previous rule results when input changes
+    _triggeredRules.clear();
+    _ruleIssues.clear();
+    
     // Incremental recompute on change (future feature)
     // For now, compute only on submit
-    // To enable: check settings.computeOn and call _recomputeAffectedByInput(fieldId)
     
     notifyListeners();
   }
@@ -219,17 +240,58 @@ class FormEngine extends ChangeNotifier {
   }
 
 
-  /// Submits the form after validation and computes results
-  /// Returns true if submission is successful (all fields valid)
-  bool submit() {
-    final isValid = validateAll();
-    
-    if (isValid) {
-      // Compute all computed fields after successful validation
-      computeAllComputedFields();
+  /// Evaluates all business rules
+  void evaluateRules() {
+    if (_formDefinition == null) return;
+
+    _triggeredRules.clear();
+    _ruleIssues.clear();
+
+    // Evaluate rules
+    final evaluation = RuleEngine.evaluate(
+      form: _formDefinition!,
+      values: _values,
+    );
+
+    _triggeredRules = evaluation.triggeredRules;
+    _ruleIssues = evaluation.issues;
+
+    // Merge field-targeted rule errors into fieldErrors
+    for (final rule in evaluation.fieldTargetedRules) {
+      if (rule.isError && rule.targetFieldId != null) {
+        // Add rule error to field (keep existing validation error if present)
+        final existingError = _fieldErrors[rule.targetFieldId];
+        if (existingError == null) {
+          _fieldErrors[rule.targetFieldId!] = rule.message;
+        }
+        // If validation error exists, rule error will show in global rules card
+      }
     }
-    
-    return isValid;
+
+    notifyListeners();
+  }
+
+  /// Submits the form after validation, computation, and rules evaluation
+  /// Returns true if submission is successful (all fields valid and no rule errors)
+  bool submit() {
+    // Step 1: Validate all input fields
+    final isValid = validateAll();
+    if (!isValid) {
+      return false;
+    }
+
+    // Step 2: Compute all computed fields
+    computeAllComputedFields();
+
+    // Step 3: Evaluate business rules
+    evaluateRules();
+
+    // Step 4: Check if any error-level rules triggered
+    if (hasRuleErrors) {
+      return false; // Block submission
+    }
+
+    return true; // Success (warnings/info allowed)
   }
 
   /// Clears all values
@@ -239,6 +301,8 @@ class FormEngine extends ChangeNotifier {
     }
     _fieldErrors.clear();
     _computedErrors.clear();
+    _triggeredRules.clear();
+    _ruleIssues.clear();
     notifyListeners();
   }
 
@@ -253,6 +317,8 @@ class FormEngine extends ChangeNotifier {
     _computedErrors.clear();
     _dependencyGraph = null;
     _graphIssues = [];
+    _triggeredRules.clear();
+    _ruleIssues.clear();
     notifyListeners();
   }
 

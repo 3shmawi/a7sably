@@ -79,6 +79,60 @@ class Tokenizer {
         _addToken(TokenType.rightParen, ')', start);
         break;
 
+      case '>':
+        if (_peek() == '=') {
+          _advance();
+          _addToken(TokenType.greaterEqual, '>=', start);
+        } else {
+          _addToken(TokenType.greater, '>', start);
+        }
+        break;
+
+      case '<':
+        if (_peek() == '=') {
+          _advance();
+          _addToken(TokenType.lessEqual, '<=', start);
+        } else {
+          _addToken(TokenType.less, '<', start);
+        }
+        break;
+
+      case '=':
+        if (_peek() == '=') {
+          _advance();
+          _addToken(TokenType.equal, '==', start);
+        } else {
+          throw ExpressionError('Unexpected character: =', start);
+        }
+        break;
+
+      case '!':
+        if (_peek() == '=') {
+          _advance();
+          _addToken(TokenType.notEqual, '!=', start);
+        } else {
+          _addToken(TokenType.not, '!', start);
+        }
+        break;
+
+      case '&':
+        if (_peek() == '&') {
+          _advance();
+          _addToken(TokenType.and, '&&', start);
+        } else {
+          throw ExpressionError('Unexpected character: &', start);
+        }
+        break;
+
+      case '|':
+        if (_peek() == '|') {
+          _advance();
+          _addToken(TokenType.or, '||', start);
+        } else {
+          throw ExpressionError('Unexpected character: |', start);
+        }
+        break;
+
       default:
         if (_isDigit(char)) {
           _number(start);
@@ -117,7 +171,21 @@ class Tokenizer {
     }
 
     final lexeme = source.substring(start, _current);
-    _addToken(TokenType.identifier, lexeme, start);
+    
+    // Check for keywords
+    switch (lexeme) {
+      case 'true':
+        _addToken(TokenType.true_, lexeme, start, true);
+        break;
+      case 'false':
+        _addToken(TokenType.false_, lexeme, start, false);
+        break;
+      case 'null':
+        _addToken(TokenType.null_, lexeme, start, null);
+        break;
+      default:
+        _addToken(TokenType.identifier, lexeme, start);
+    }
   }
 
   void _addToken(TokenType type, String lexeme, int position, [dynamic value]) {

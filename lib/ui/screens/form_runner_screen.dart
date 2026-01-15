@@ -5,6 +5,7 @@ import '../widgets/computed_fields_card.dart';
 import '../widgets/debug_values_card.dart';
 import '../widgets/field_renderer.dart';
 import '../widgets/form_header_card.dart';
+import '../widgets/rule_messages_card.dart';
 import '../widgets/schema_issues_card.dart';
 import '../widgets/validation_summary_banner.dart';
 
@@ -376,23 +377,21 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
                     const SizedBox(height: 24),
                   ],
 
+                  // Rule messages section (now active!)
+                  if (_engine.globalRules.isNotEmpty || _engine.ruleIssues.isNotEmpty) ...[
+                    RuleMessagesCard(
+                      rules: _engine.globalRules,
+                      issues: _engine.ruleIssues,
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+
                   // Debug values card
                   DebugValuesCard(values: _engine.values),
 
                   const SizedBox(height: 24),
 
                   // Future sections placeholders
-
-                  if (form.rules.isNotEmpty) ...[
-                    _buildFutureSectionPlaceholder(
-                      context,
-                      icon: Icons.rule_folder,
-                      title: 'Validation Rules',
-                      count: form.rules.length,
-                      milestone: 'Milestone 6',
-                    ),
-                    const SizedBox(height: 16),
-                  ],
 
                   if (form.resultMessages.isNotEmpty) ...[
                     _buildFutureSectionPlaceholder(

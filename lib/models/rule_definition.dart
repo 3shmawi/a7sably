@@ -4,12 +4,14 @@ class RuleDefinition {
   final String when;
   final String severity;
   final String message;
+  final String? targetFieldId;
 
   const RuleDefinition({
     required this.id,
     required this.when,
     required this.severity,
     required this.message,
+    this.targetFieldId,
   });
 
   factory RuleDefinition.fromJson(Map<String, dynamic> json) {
@@ -25,6 +27,7 @@ class RuleDefinition {
       when: json['when'] as String,
       severity: json['severity'] as String? ?? 'error',
       message: json['message'] as String? ?? '',
+      targetFieldId: json['targetFieldId'] as String?,
     );
   }
 
@@ -34,6 +37,8 @@ class RuleDefinition {
       'when': when,
       'severity': severity,
       'message': message,
+      if (targetFieldId != null) 'targetFieldId': targetFieldId,
     };
   }
 }
+

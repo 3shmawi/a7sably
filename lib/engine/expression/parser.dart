@@ -1,9 +1,9 @@
 import 'expression_error.dart';
 import 'token.dart';
 
-/// Abstract syntax tree node
+/// Abstract syntax tree node that evaluates to dynamic (num, bool, or null)
 abstract class ASTNode {
-  double? evaluate(Map<String, dynamic> context);
+  dynamic evaluate(Map<String, dynamic> context);
 }
 
 /// Number literal node
@@ -16,6 +16,22 @@ class NumberNode extends ASTNode {
   double evaluate(Map<String, dynamic> context) => value;
 }
 
+/// Boolean literal node
+class BoolNode extends ASTNode {
+  final bool value;
+
+  BoolNode(this.value);
+
+  @override
+  bool evaluate(Map<String, dynamic> context) => value;
+}
+
+/// Null literal node
+class NullNode extends ASTNode {
+  @override
+  dynamic evaluate(Map<String, dynamic> context) => null;
+}
+
 /// Variable reference node
 class VariableNode extends ASTNode {
   final String name;
@@ -23,21 +39,12 @@ class VariableNode extends ASTNode {
   VariableNode(this.name);
 
   @override
-  double? evaluate(Map<String, dynamic> context) {
+  dynamic evaluate(Map<String, dynamic> context) {
     if (!context.containsKey(name)) {
       return null; // Variable not found
     }
 
-    final value = context[name];
-    if (value == null) {
-      return null; // Variable is null
-    }
-
-    if (value is num) {
-      return value.toDouble();
-    }
-
-    throw ExpressionError('Variable "$name" is not a number');
+    return context[name]; // Return as-is (can be num, bool, null)
   }
 }
 
@@ -50,30 +57,126 @@ class BinaryOpNode extends ASTNode {
   BinaryOpNode(this.left, this.operator, this.right);
 
   @override
-  double? evaluate(Map<String, dynamic> context) {
+  dynamic evaluate(Map<String, dynamic> context) {
     final leftVal = left.evaluate(context);
     final rightVal = right.evaluate(context);
 
-    // If either operand is null, result is null
-    if (leftVal == null || rightVal == null) {
-      return null;
-    }
-
     switch (operator) {
+      // Arithmetic operators
       case TokenType.plus:
-        return leftVal + rightVal;
       case TokenType.minus:
-        return leftVal - rightVal;
       case TokenType.multiply:
-        return leftVal * rightVal;
       case TokenType.divide:
-        if (rightVal == 0) {
-          throw ExpressionError('Division by zero');
-        }
-        return leftVal / rightVal;
+        return _evaluateArithmetic(operator, leftVal, rightVal);
+
+      // Comparison operators
+      case TokenType.greater:
+      case TokenType.greaterEqual:
+      case TokenType.less:
+      case TokenType.lessEqual:
+        return _evaluateComparison(operator, leftVal, rightVal);
+
+      case TokenType.equal:
+      case TokenType.notEqual:
+        return _evaluateEquality(operator, leftVal, rightVal);
+
+      // Boolean operators
+      case TokenType.and:
+      case TokenType.or:
+        return _evaluateBoolean(operator, leftVal, rightVal);
+
       default:
         throw ExpressionError('Unknown operator: $operator');
     }
+  }
+
+  dynamic _evaluateArithmetic(TokenType op, dynamic left, dynamic right) {
+    // If either operand is null, result is null
+    if (left == null || right == null) {
+      return null;
+    }
+
+    // Convert to numbers
+    final leftNum = _toNumber(left);
+    final rightNum = _toNumber(right);
+
+    if (leftNum == null || rightNum == null) {
+      throw ExpressionError('Arithmetic requires numeric operands');
+    }
+
+    switch (op) {
+      case TokenType.plus:
+        return leftNum + rightNum;
+      case TokenType.minus:
+        return leftNum - rightNum;
+      case TokenType.multiply:
+        return leftNum * rightNum;
+      case TokenType.divide:
+        if (rightNum == 0) {
+          throw ExpressionError('Division by zero');
+        }
+        return leftNum / rightNum;
+      default:
+        throw ExpressionError('Unknown arithmetic operator');
+    }
+  }
+
+  bool _evaluateComparison(TokenType op, dynamic left, dynamic right) {
+    // Null comparisons (except == and !=) return false
+    if (left == null || right == null) {
+      return false;
+    }
+
+    final leftNum = _toNumber(left);
+    final rightNum = _toNumber(right);
+
+    if (leftNum == null || rightNum == null) {
+      return false; // Can't compare non-numbers
+    }
+
+    switch (op) {
+      case TokenType.greater:
+        return leftNum > rightNum;
+      case TokenType.greaterEqual:
+        return leftNum >= rightNum;
+      case TokenType.less:
+        return leftNum < rightNum;
+      case TokenType.lessEqual:
+        return leftNum <= rightNum;
+      default:
+        return false;
+    }
+  }
+
+  bool _evaluateEquality(TokenType op, dynamic left, dynamic right) {
+    final isEqual = left == right;
+    return op == TokenType.equal ? isEqual : !isEqual;
+  }
+
+  bool _evaluateBoolean(TokenType op, dynamic left, dynamic right) {
+    final leftBool = _toBool(left);
+    final rightBool = _toBool(right);
+
+    switch (op) {
+      case TokenType.and:
+        return leftBool && rightBool;
+      case TokenType.or:
+        return leftBool || rightBool;
+      default:
+        throw ExpressionError('Unknown boolean operator');
+    }
+  }
+
+  double? _toNumber(dynamic value) {
+    if (value is num) return value.toDouble();
+    return null;
+  }
+
+  bool _toBool(dynamic value) {
+    if (value is bool) return value;
+    if (value == null) return false; // Null is falsy
+    if (value is num) return value != 0; // 0 is falsy
+    return false; // Default to false for safety
   }
 }
 
@@ -85,16 +188,28 @@ class UnaryOpNode extends ASTNode {
   UnaryOpNode(this.operator, this.operand);
 
   @override
-  double? evaluate(Map<String, dynamic> context) {
+  dynamic evaluate(Map<String, dynamic> context) {
     final value = operand.evaluate(context);
-    if (value == null) return null;
 
     switch (operator) {
       case TokenType.minus:
-        return -value;
+        if (value == null) return null;
+        if (value is num) return -value;
+        throw ExpressionError('Unary minus requires numeric operand');
+
+      case TokenType.not:
+        return !_toBool(value);
+
       default:
         throw ExpressionError('Unknown unary operator: $operator');
     }
+  }
+
+  bool _toBool(dynamic value) {
+    if (value is bool) return value;
+    if (value == null) return false;
+    if (value is num) return value != 0;
+    return false;
   }
 }
 
@@ -122,11 +237,60 @@ class Parser {
     }
   }
 
-  // expression → term ( ("+" | "-") term )*
+  // expression → or
   ASTNode _expression() {
+    return _or();
+  }
+
+  // or → and ( "||" and )*
+  ASTNode _or() {
+    ASTNode expr = _and();
+
+    while (_match([TokenType.or])) {
+      final operator = _previous().type;
+      final right = _and();
+      expr = BinaryOpNode(expr, operator, right);
+    }
+
+    return expr;
+  }
+
+  // and → equality ( "&&" equality )*
+  ASTNode _and() {
+    ASTNode expr = _equality();
+
+    while (_match([TokenType.and])) {
+      final operator = _previous().type;
+      final right = _equality();
+      expr = BinaryOpNode(expr, operator, right);
+    }
+
+    return expr;
+  }
+
+  // equality → comparison ( ("==" | "!=") comparison )*
+  ASTNode _equality() {
+    ASTNode expr = _comparison();
+
+    while (_match([TokenType.equal, TokenType.notEqual])) {
+      final operator = _previous().type;
+      final right = _comparison();
+      expr = BinaryOpNode(expr, operator, right);
+    }
+
+    return expr;
+  }
+
+  // comparison → term ( (">" | ">=" | "<" | "<=") term )*
+  ASTNode _comparison() {
     ASTNode expr = _term();
 
-    while (_match([TokenType.plus, TokenType.minus])) {
+    while (_match([
+      TokenType.greater,
+      TokenType.greaterEqual,
+      TokenType.less,
+      TokenType.lessEqual,
+    ])) {
       final operator = _previous().type;
       final right = _term();
       expr = BinaryOpNode(expr, operator, right);
@@ -135,8 +299,21 @@ class Parser {
     return expr;
   }
 
-  // term → unary ( ("*" | "/") unary )*
+  // term → factor ( ("+" | "-") factor )*
   ASTNode _term() {
+    ASTNode expr = _factor();
+
+    while (_match([TokenType.plus, TokenType.minus])) {
+      final operator = _previous().type;
+      final right = _factor();
+      expr = BinaryOpNode(expr, operator, right);
+    }
+
+    return expr;
+  }
+
+  // factor → unary ( ("*" | "/") unary )*
+  ASTNode _factor() {
     ASTNode expr = _unary();
 
     while (_match([TokenType.multiply, TokenType.divide])) {
@@ -148,9 +325,9 @@ class Parser {
     return expr;
   }
 
-  // unary → "-" unary | primary
+  // unary → ("!" | "-") unary | primary
   ASTNode _unary() {
-    if (_match([TokenType.minus])) {
+    if (_match([TokenType.not, TokenType.minus])) {
       final operator = _previous().type;
       final right = _unary();
       return UnaryOpNode(operator, right);
@@ -159,10 +336,22 @@ class Parser {
     return _primary();
   }
 
-  // primary → NUMBER | IDENTIFIER | "(" expression ")"
+  // primary → NUMBER | IDENTIFIER | TRUE | FALSE | NULL | "(" expression ")"
   ASTNode _primary() {
     if (_match([TokenType.number])) {
       return NumberNode(_previous().value as double);
+    }
+
+    if (_match([TokenType.true_])) {
+      return BoolNode(true);
+    }
+
+    if (_match([TokenType.false_])) {
+      return BoolNode(false);
+    }
+
+    if (_match([TokenType.null_])) {
+      return NullNode();
     }
 
     if (_match([TokenType.identifier])) {
