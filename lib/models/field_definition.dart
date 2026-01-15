@@ -64,6 +64,31 @@ class FieldConstraints {
   }
 }
 
+/// Represents an option for select/dropdown fields
+class FieldOption {
+  final String label;
+  final dynamic value;
+
+  const FieldOption({
+    required this.label,
+    required this.value,
+  });
+
+  factory FieldOption.fromJson(Map<String, dynamic> json) {
+    return FieldOption(
+      label: json['label'] as String? ?? '',
+      value: json['value'],
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'label': label,
+      'value': value,
+    };
+  }
+}
+
 /// Model representing a single input field in the form
 class FieldDefinition {
   final String id;
@@ -72,6 +97,7 @@ class FieldDefinition {
   final bool required;
   final FieldUI? ui;
   final FieldConstraints? constraints;
+  final List<FieldOption>? options;
 
   const FieldDefinition({
     required this.id,
@@ -80,6 +106,7 @@ class FieldDefinition {
     required this.required,
     this.ui,
     this.constraints,
+    this.options,
   });
 
   factory FieldDefinition.fromJson(Map<String, dynamic> json) {
@@ -102,6 +129,11 @@ class FieldDefinition {
       constraints: json['constraints'] != null 
           ? FieldConstraints.fromJson(json['constraints'] as Map<String, dynamic>) 
           : null,
+      options: json['options'] != null
+          ? (json['options'] as List<dynamic>)
+              .map((opt) => FieldOption.fromJson(opt as Map<String, dynamic>))
+              .toList()
+          : null,
     );
   }
 
@@ -113,6 +145,7 @@ class FieldDefinition {
       'required': required,
       'ui': ui?.toJson(),
       'constraints': constraints?.toJson(),
+      'options': options?.map((opt) => opt.toJson()).toList(),
     };
   }
 }
