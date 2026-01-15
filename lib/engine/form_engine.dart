@@ -5,6 +5,7 @@ import 'engine_state.dart';
 import 'form_loader.dart';
 import 'form_schema_validator.dart';
 import 'field_validator.dart';
+import 'expression/evaluator.dart';
 
 /// Core engine for managing form state and computation orchestration
 /// 
@@ -28,6 +29,9 @@ class FormEngine extends ChangeNotifier {
   
   /// Validation errors per field (fieldId -> error message)
   final Map<String, String?> _fieldErrors = {};
+  
+  /// Computation errors per computed field (computedId -> error message)
+  final Map<String, String?> _computedErrors = {};
 
   // Getters
   FormDefinition? get formDefinition => _formDefinition;
@@ -37,6 +41,7 @@ class FormEngine extends ChangeNotifier {
   String get currentFormAssetPath => _currentFormAssetPath;
   Map<String, dynamic> get values => Map.unmodifiable(_values);
   Map<String, String?> get fieldErrors => Map.unmodifiable(_fieldErrors);
+  Map<String, String?> get computedErrors => Map.unmodifiable(_computedErrors);
 
   // Convenience getters
   bool get isIdle => _state.isIdle;
@@ -159,10 +164,92 @@ class FormEngine extends ChangeNotifier {
     return allValid;
   }
 
-  /// Submits the form after validation
+  /// Computes all computed fields based on current values
+  void computeAllComputedFields() {
+    if (_formDefinition == null) return;
+
+    _computedErrors.clear();
+
+    // Create context from current values (inputs + already-computed)
+    final context = Map<String, dynamic>.from(_values);
+
+    // Process computed fields in JSON order
+    for (final computed in _formDefinition!.computed) {
+      try {
+        // Check if all dependencies are available
+        bool allDepsAvailable = true;
+        for (final depId in computed.dependsOn) {
+          if (!context.containsKey(depId)) {
+            _computedErrors[computed.id] = 'Dependency "$depId" not found';
+            allDepsAvailable = false;
+            break;
+          }
+        }
+
+        if (!allDepsAvailable) {
+          _values[computed.id] = null;
+          continue;
+        }
+
+        // Check if any dependency is null
+        bool anyDepNull = false;
+        for (final depId in computed.dependsOn) {
+          if (context[depId] == null) {
+            anyDepNull = true;
+            break;
+          }
+        }
+
+        if (anyDepNull) {
+          // Dependencies are null, result is null (not an error)
+          _values[computed.id] = null;
+          continue;
+        }
+
+        // Evaluate expression
+        final result = ExpressionEvaluator.evaluateSafe(
+          computed.expression,
+          context,
+        );
+
+        if (result['error'] != null) {
+          _computedErrors[computed.id] = result['error'] as String;
+          _values[computed.id] = null;
+        } else {
+          var value = result['value'];
+          
+          // Apply decimal precision if type is number
+          if (computed.type == 'number' && value != null) {
+            final precision = _formDefinition!.settings.decimalPrecision;
+            if (precision != null) {
+              value = double.parse(value.toStringAsFixed(precision));
+            }
+          }
+          
+          _values[computed.id] = value;
+          // Update context for next computed fields
+          context[computed.id] = value;
+        }
+      } catch (e) {
+        _computedErrors[computed.id] = 'Computation failed: $e';
+        _values[computed.id] = null;
+      }
+    }
+
+    notifyListeners();
+  }
+
+  /// Submits the form after validation and computes results
   /// Returns true if submission is successful (all fields valid)
   bool submit() {
-    return validateAll();
+    final isValid = validateAll();
+    
+    if (isValid) {
+      // Compute all computed fields after successful validation
+      computeAllComputedFields();
+    }
+    
+    return isValid;
   }
 
   /// Clears all values
@@ -171,6 +258,7 @@ class FormEngine extends ChangeNotifier {
       _values[key] = null;
     }
     _fieldErrors.clear();
+    _computedErrors.clear();
     notifyListeners();
   }
 
@@ -182,6 +270,7 @@ class FormEngine extends ChangeNotifier {
     _schemaIssues = [];
     _values.clear();
     _fieldErrors.clear();
+    _computedErrors.clear();
     notifyListeners();
   }
 

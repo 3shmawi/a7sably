@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../engine/form_engine.dart';
+import '../widgets/computed_fields_card.dart';
 import '../widgets/debug_values_card.dart';
 import '../widgets/field_renderer.dart';
 import '../widgets/form_header_card.dart';
@@ -366,22 +367,21 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
                     const SizedBox(height: 24),
                   ],
 
+                  // Computed fields section (now active!)
+                  if (form.computed.isNotEmpty) ...[
+                    ComputedFieldsCard(
+                      computed: form.computed,
+                      engine: _engine,
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+
                   // Debug values card
                   DebugValuesCard(values: _engine.values),
 
                   const SizedBox(height: 24),
 
                   // Future sections placeholders
-                  if (form.computed.isNotEmpty) ...[
-                    _buildFutureSectionPlaceholder(
-                      context,
-                      icon: Icons.functions,
-                      title: 'Computed Fields',
-                      count: form.computed.length,
-                      milestone: 'Milestone 4',
-                    ),
-                    const SizedBox(height: 16),
-                  ],
 
                   if (form.rules.isNotEmpty) ...[
                     _buildFutureSectionPlaceholder(
