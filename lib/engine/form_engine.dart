@@ -4,6 +4,7 @@ import '../models/schema_issue.dart';
 import 'engine_state.dart';
 import 'form_loader.dart';
 import 'form_schema_validator.dart';
+import 'field_validator.dart';
 
 /// Core engine for managing form state and computation orchestration
 /// 
@@ -24,6 +25,9 @@ class FormEngine extends ChangeNotifier {
   
   /// Live state of all field and computed values
   final Map<String, dynamic> _values = {};
+  
+  /// Validation errors per field (fieldId -> error message)
+  final Map<String, String?> _fieldErrors = {};
 
   // Getters
   FormDefinition? get formDefinition => _formDefinition;
@@ -32,6 +36,7 @@ class FormEngine extends ChangeNotifier {
   List<SchemaIssue> get schemaIssues => List.unmodifiable(_schemaIssues);
   String get currentFormAssetPath => _currentFormAssetPath;
   Map<String, dynamic> get values => Map.unmodifiable(_values);
+  Map<String, String?> get fieldErrors => Map.unmodifiable(_fieldErrors);
 
   // Convenience getters
   bool get isIdle => _state.isIdle;
@@ -99,11 +104,65 @@ class FormEngine extends ChangeNotifier {
     
     _values[fieldId] = value;
     
+    // Clear error on change if validateOn is "change"
+    final validateOn = _formDefinition?.settings.validateOn ?? 'submit';
+    if (validateOn == 'change') {
+      // Validate this field immediately
+      final field = _formDefinition?.fields.firstWhere((f) => f.id == fieldId);
+      if (field != null) {
+        final error = FieldValidator.validate(field, value);
+        _fieldErrors[fieldId] = error;
+      }
+    } else {
+      // Clear error on change for better UX
+      _fieldErrors[fieldId] = null;
+    }
+    
     // Future: Trigger dependency graph recomputation
-    // Future: Validate constraints
     // Future: Execute rules
     
     notifyListeners();
+  }
+
+  /// Gets the validation error for a field, if any
+  String? getError(String fieldId) {
+    return _fieldErrors[fieldId];
+  }
+
+  /// Clears the validation error for a field
+  void clearError(String fieldId) {
+    _fieldErrors[fieldId] = null;
+    notifyListeners();
+  }
+
+  /// Validates all input fields and returns true if all are valid
+  bool validateAll() {
+    if (_formDefinition == null) {
+      return false;
+    }
+
+    _fieldErrors.clear();
+    bool allValid = true;
+
+    // Validate only input fields, not computed fields
+    for (final field in _formDefinition!.fields) {
+      final value = _values[field.id];
+      final error = FieldValidator.validate(field, value);
+      
+      if (error != null) {
+        _fieldErrors[field.id] = error;
+        allValid = false;
+      }
+    }
+
+    notifyListeners();
+    return allValid;
+  }
+
+  /// Submits the form after validation
+  /// Returns true if submission is successful (all fields valid)
+  bool submit() {
+    return validateAll();
   }
 
   /// Clears all values
@@ -111,6 +170,7 @@ class FormEngine extends ChangeNotifier {
     for (final key in _values.keys) {
       _values[key] = null;
     }
+    _fieldErrors.clear();
     notifyListeners();
   }
 
@@ -121,6 +181,7 @@ class FormEngine extends ChangeNotifier {
     _errorMessage = null;
     _schemaIssues = [];
     _values.clear();
+    _fieldErrors.clear();
     notifyListeners();
   }
 
