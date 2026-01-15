@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "formId": "average_calc_v1",
+  "title": "Average Calculator",
+  "description": "Enter two numbers to calculate the average.",
+  "settings": {
+    "validateOn": "submit",
+    "decimalPrecision": 2,
+    "submitButtonText": "Calculate"
+  },
+  "fields": [
+    {
+      "id": "a",
+      "label": "First number",
+      "type": "number",
+      "required": true,
+      "ui": {
+        "hint": "e.g. 10",
+        "keyboard": "number"
+      },
+      "constraints": {
+        "min": 0,
+        "max": 1000,
+        "step": 1
+      }
+    },
+    {
+      "id": "b",
+      "label": "Second number",
+      "type": "number",
+      "required": true,
+      "ui": {
+        "hint": "e.g. 20",
+        "keyboard": "number"
+      },
+      "constraints": {
+        "min": 0,
+        "max": 1000,
+        "step": 1
+      }
+    }
+  ],
+  "computed": [
+    {
+      "id": "avg",
+      "label": "Average",
+      "type": "number",
+      "dependsOn": ["a", "b"],
+      "expression": "(a + b) / 2",
+      "ui": {
+        "show": true
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "sanity_check",
+      "when": "a < 0 || b < 0",
+      "severity": "error",
+      "message": "Numbers cannot be negative."
+    }
+  ],
+  "resultMessages": [
+    {
+      "id": "ok",
+      "when": "avg != null",
+      "type": "info",
+      "message": "The average is {avg}."
+    }
+  ]
+}
