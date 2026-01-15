@@ -16,7 +16,7 @@ void main() {
     test('initializes with null state', () {
       expect(engine.formDefinition, isNull);
       expect(engine.isLoading, false);
-      expect(engine.error, isNull);
+      expect(engine.isError, false);
       expect(engine.values, isEmpty);
     });
 
@@ -35,7 +35,7 @@ void main() {
     test('loadForm handles errors', () async {
       await engine.loadForm('assets/forms/nonexistent.json');
 
-      expect(engine.error, isNotNull);
+      expect(engine.isError, true);
       expect(engine.isLoading, false);
       expect(engine.formDefinition, isNull);
     });
@@ -65,7 +65,7 @@ void main() {
 
       expect(engine.formDefinition, isNull);
       expect(engine.isLoading, false);
-      expect(engine.error, isNull);
+      expect(engine.isError, false);
       expect(engine.values, isEmpty);
     });
 
