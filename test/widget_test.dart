@@ -9,22 +9,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:a7sably/main.dart';
+import 'package:a7sably/ui/screens/form_runner_screen.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  group('A7sablyApp', () {
+    testWidgets('builds without errors', (WidgetTester tester) async {
+      await tester.pumpWidget(const A7sablyApp());
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      expect(find.byType(MaterialApp), findsOneWidget);
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    testWidgets('uses FormRunnerScreen as home', (WidgetTester tester) async {
+      await tester.pumpWidget(const A7sablyApp());
+
+      expect(find.byType(FormRunnerScreen), findsOneWidget);
+    });
+
+    testWidgets('has correct app title', (WidgetTester tester) async {
+      await tester.pumpWidget(const A7sablyApp());
+
+      final MaterialApp app = tester.widget(find.byType(MaterialApp));
+      expect(app.title, 'A7sably - Calculation Engine');
+    });
+
+    testWidgets('has Material 3 theme configured', (WidgetTester tester) async {
+      await tester.pumpWidget(const A7sablyApp());
+
+      final MaterialApp app = tester.widget(find.byType(MaterialApp));
+      expect(app.theme, isNotNull);
+      expect(app.darkTheme, isNotNull);
+      expect(app.themeMode, ThemeMode.system);
+    });
+
+    testWidgets('does not show debug banner', (WidgetTester tester) async {
+      await tester.pumpWidget(const A7sablyApp());
+
+      final MaterialApp app = tester.widget(find.byType(MaterialApp));
+      expect(app.debugShowCheckedModeBanner, false);
+    });
   });
 }
