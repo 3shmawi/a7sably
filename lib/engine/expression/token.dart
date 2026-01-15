@@ -23,6 +23,9 @@ enum TokenType {
   true_,
   false_,
   null_,
+  // Ternary operator
+  question,
+  colon,
   eof,
 }
 

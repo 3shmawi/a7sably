@@ -1,71 +1,444 @@
 {
   "schemaVersion": 1,
-  "formId": "average_calc_v1",
-  "title": "Average Calculator",
-  "description": "Enter two numbers to calculate the average.",
+  "formId": "loan_affordability_v1",
+  "title": "Loan Affordability & Eligibility",
+  "description": "Enter your income, debts, and desired loan terms. The engine will validate inputs, compute payment metrics, run eligibility rules, and show the final decision.",
   "settings": {
     "validateOn": "submit",
     "decimalPrecision": 2,
-    "submitButtonText": "Calculate"
+    "submitButtonText": "Evaluate",
+    "resultStrategy": "firstMatch",
+    "currencyCode": "EGP"
   },
   "fields": [
     {
-      "id": "a",
-      "label": "First number",
+      "id": "age",
+      "label": "Age",
       "type": "number",
       "required": true,
       "ui": {
-        "hint": "e.g. 10",
+        "hint": "18 to 65",
         "keyboard": "number"
       },
       "constraints": {
-        "min": 0,
-        "max": 1000,
+        "min": 18,
+        "max": 65,
         "step": 1
       }
     },
     {
-      "id": "b",
-      "label": "Second number",
+      "id": "monthly_income",
+      "label": "Monthly Income (EGP)",
       "type": "number",
       "required": true,
       "ui": {
-        "hint": "e.g. 20",
+        "hint": "e.g. 25000",
+        "keyboard": "number"
+      },
+      "constraints": {
+        "min": 1000,
+        "max": 2000000,
+        "step": 1
+      }
+    },
+    {
+      "id": "monthly_debt",
+      "label": "Existing Monthly Debt Payments (EGP)",
+      "type": "number",
+      "required": true,
+      "ui": {
+        "hint": "e.g. 4000",
         "keyboard": "number"
       },
       "constraints": {
         "min": 0,
-        "max": 1000,
+        "max": 2000000,
+        "step": 1
+      }
+    },
+    {
+      "id": "loan_amount",
+      "label": "Requested Loan Amount (EGP)",
+      "type": "number",
+      "required": true,
+      "ui": {
+        "hint": "e.g. 200000",
+        "keyboard": "number"
+      },
+      "constraints": {
+        "min": 5000,
+        "max": 5000000,
+        "step": 1
+      }
+    },
+    {
+      "id": "tenor_months",
+      "label": "Tenor (months)",
+      "type": "number",
+      "required": true,
+      "ui": {
+        "hint": "12 to 120",
+        "keyboard": "number"
+      },
+      "constraints": {
+        "min": 12,
+        "max": 120,
+        "step": 1
+      }
+    },
+    {
+      "id": "annual_rate",
+      "label": "Annual Interest Rate (%)",
+      "type": "number",
+      "required": true,
+      "ui": {
+        "hint": "e.g. 18.5",
+        "keyboard": "number"
+      },
+      "constraints": {
+        "min": 0.1,
+        "max": 60,
+        "step": 0.1
+      }
+    },
+    {
+      "id": "down_payment",
+      "label": "Down Payment (EGP)",
+      "type": "number",
+      "required": true,
+      "ui": {
+        "hint": "e.g. 20000",
+        "keyboard": "number"
+      },
+      "constraints": {
+        "min": 0,
+        "max": 5000000,
         "step": 1
       }
     }
   ],
   "computed": [
     {
-      "id": "avg",
-      "label": "Average",
+      "id": "net_loan",
+      "label": "Net Loan After Down Payment (EGP)",
       "type": "number",
-      "dependsOn": ["a", "b"],
-      "expression": "(a + b) / 2",
-      "ui": {
-        "show": true
-      }
+      "dependsOn": ["loan_amount", "down_payment"],
+      "expression": "loan_amount - down_payment",
+      "ui": { "show": true }
+    },
+    {
+      "id": "monthly_rate",
+      "label": "Monthly Interest Rate",
+      "type": "number",
+      "dependsOn": ["annual_rate"],
+      "expression": "annual_rate / 1200",
+      "ui": { "show": true }
+    },
+    {
+      "id": "x1",
+      "label": "1 + monthly_rate",
+      "type": "number",
+      "dependsOn": ["monthly_rate"],
+      "expression": "1 + monthly_rate",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x2",
+      "label": "(1 + monthly_rate)^2",
+      "type": "number",
+      "dependsOn": ["x1"],
+      "expression": "x1 * x1",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x4",
+      "label": "(1 + monthly_rate)^4",
+      "type": "number",
+      "dependsOn": ["x2"],
+      "expression": "x2 * x2",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x8",
+      "label": "(1 + monthly_rate)^8",
+      "type": "number",
+      "dependsOn": ["x4"],
+      "expression": "x4 * x4",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x16",
+      "label": "(1 + monthly_rate)^16",
+      "type": "number",
+      "dependsOn": ["x8"],
+      "expression": "x8 * x8",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x32",
+      "label": "(1 + monthly_rate)^32",
+      "type": "number",
+      "dependsOn": ["x16"],
+      "expression": "x16 * x16",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x64",
+      "label": "(1 + monthly_rate)^64",
+      "type": "number",
+      "dependsOn": ["x32"],
+      "expression": "x32 * x32",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x120",
+      "label": "(1 + monthly_rate)^120",
+      "type": "number",
+      "dependsOn": ["x64", "x32", "x16", "x8"],
+      "expression": "x64 * x32 * x16 * x8",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x60",
+      "label": "(1 + monthly_rate)^60",
+      "type": "number",
+      "dependsOn": ["x32", "x16", "x8", "x4"],
+      "expression": "x32 * x16 * x8 * x4",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x36",
+      "label": "(1 + monthly_rate)^36",
+      "type": "number",
+      "dependsOn": ["x32", "x4"],
+      "expression": "x32 * x4",
+      "ui": { "show": false }
+    },
+    {
+      "id": "pow_n",
+      "label": "(1 + monthly_rate)^tenor_months (approx via chains)",
+      "type": "number",
+      "dependsOn": ["tenor_months", "x12", "x24", "x36", "x48", "x60", "x72", "x84", "x96", "x108", "x120"],
+      "expression": "x12",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x12",
+      "label": "(1 + monthly_rate)^12",
+      "type": "number",
+      "dependsOn": ["x8", "x4"],
+      "expression": "x8 * x4",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x24",
+      "label": "(1 + monthly_rate)^24",
+      "type": "number",
+      "dependsOn": ["x16", "x8"],
+      "expression": "x16 * x8",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x48",
+      "label": "(1 + monthly_rate)^48",
+      "type": "number",
+      "dependsOn": ["x32", "x16"],
+      "expression": "x32 * x16",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x72",
+      "label": "(1 + monthly_rate)^72",
+      "type": "number",
+      "dependsOn": ["x64", "x8"],
+      "expression": "x64 * x8",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x84",
+      "label": "(1 + monthly_rate)^84",
+      "type": "number",
+      "dependsOn": ["x64", "x16", "x4"],
+      "expression": "x64 * x16 * x4",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x96",
+      "label": "(1 + monthly_rate)^96",
+      "type": "number",
+      "dependsOn": ["x64", "x32"],
+      "expression": "x64 * x32",
+      "ui": { "show": false }
+    },
+    {
+      "id": "x108",
+      "label": "(1 + monthly_rate)^108",
+      "type": "number",
+      "dependsOn": ["x64", "x32", "x8", "x4"],
+      "expression": "x64 * x32 * x8 * x4",
+      "ui": { "show": false }
+    },
+    {
+      "id": "pow_12",
+      "label": "(1 + monthly_rate)^12",
+      "type": "number",
+      "dependsOn": ["x12"],
+      "expression": "x12",
+      "ui": { "show": false }
+    },
+    {
+      "id": "pow_24",
+      "label": "(1 + monthly_rate)^24",
+      "type": "number",
+      "dependsOn": ["x24"],
+      "expression": "x24",
+      "ui": { "show": false }
+    },
+    {
+      "id": "pow_36",
+      "label": "(1 + monthly_rate)^36",
+      "type": "number",
+      "dependsOn": ["x36"],
+      "expression": "x36",
+      "ui": { "show": false }
+    },
+    {
+      "id": "pow_60",
+      "label": "(1 + monthly_rate)^60",
+      "type": "number",
+      "dependsOn": ["x60"],
+      "expression": "x60",
+      "ui": { "show": false }
+    },
+    {
+      "id": "pow_120",
+      "label": "(1 + monthly_rate)^120",
+      "type": "number",
+      "dependsOn": ["x120"],
+      "expression": "x120",
+      "ui": { "show": false }
+    },
+    {
+      "id": "pow",
+      "label": "Approx (1+monthly_rate)^tenor_months (supported tenors)",
+      "type": "number",
+      "dependsOn": ["tenor_months", "pow_12", "pow_24", "pow_36", "pow_60", "pow_120"],
+      "expression": "pow_12",
+      "ui": { "show": false }
+    },
+    {
+      "id": "payment_num",
+      "label": "Payment Numerator",
+      "type": "number",
+      "dependsOn": ["net_loan", "monthly_rate", "pow"],
+      "expression": "net_loan * monthly_rate * pow",
+      "ui": { "show": false }
+    },
+    {
+      "id": "payment_den",
+      "label": "Payment Denominator",
+      "type": "number",
+      "dependsOn": ["pow"],
+      "expression": "pow - 1",
+      "ui": { "show": false }
+    },
+    {
+      "id": "estimated_monthly_payment",
+      "label": "Estimated Monthly Payment (EGP)",
+      "type": "number",
+      "dependsOn": ["payment_num", "payment_den"],
+      "expression": "payment_num / payment_den",
+      "ui": { "show": true }
+    },
+    {
+      "id": "dti",
+      "label": "Debt-to-Income Ratio (DTI)",
+      "type": "number",
+      "dependsOn": ["monthly_debt", "monthly_income"],
+      "expression": "monthly_debt / monthly_income",
+      "ui": { "show": true }
+    },
+    {
+      "id": "pti",
+      "label": "Payment-to-Income Ratio (PTI)",
+      "type": "number",
+      "dependsOn": ["estimated_monthly_payment", "monthly_income"],
+      "expression": "estimated_monthly_payment / monthly_income",
+      "ui": { "show": true }
     }
   ],
   "rules": [
     {
-      "id": "sanity_check",
-      "when": "a < 0 || b < 0",
+      "id": "down_payment_not_exceed_loan",
+      "when": "down_payment > loan_amount",
       "severity": "error",
-      "message": "Numbers cannot be negative."
+      "message": "Down payment cannot be greater than the requested loan amount.",
+      "targetFieldId": "down_payment"
+    },
+    {
+      "id": "income_must_be_positive",
+      "when": "monthly_income <= 0",
+      "severity": "error",
+      "message": "Monthly income must be greater than zero.",
+      "targetFieldId": "monthly_income"
+    },
+    {
+      "id": "debt_cannot_exceed_income",
+      "when": "monthly_debt > monthly_income",
+      "severity": "error",
+      "message": "Monthly debt cannot be greater than monthly income.",
+      "targetFieldId": "monthly_debt"
+    },
+    {
+      "id": "supported_tenors_only",
+      "when": "tenor_months != 12 && tenor_months != 24 && tenor_months != 36 && tenor_months != 60 && tenor_months != 120",
+      "severity": "error",
+      "message": "This test form supports only tenors: 12, 24, 36, 60, 120 (because pow() is not implemented yet).",
+      "targetFieldId": "tenor_months"
+    },
+    {
+      "id": "dti_too_high",
+      "when": "dti > 0.4",
+      "severity": "error",
+      "message": "Your DTI is too high. Reduce your existing debt payments or increase your income."
+    },
+    {
+      "id": "pti_warning",
+      "when": "pti > 0.35 && pti <= 0.45",
+      "severity": "warning",
+      "message": "This loan might be hard to afford: payment exceeds 35% of your income."
+    },
+    {
+      "id": "pti_too_high",
+      "when": "pti > 0.45",
+      "severity": "error",
+      "message": "Loan is not affordable: payment exceeds 45% of your income."
+    },
+    {
+      "id": "age_edge_warning",
+      "when": "age >= 60",
+      "severity": "info",
+      "message": "Note: Some lenders apply stricter criteria for applicants aged 60+."
     }
   ],
   "resultMessages": [
     {
-      "id": "ok",
-      "when": "avg != null",
-      "type": "info",
-      "message": "The average is {avg}."
+      "id": "approved",
+      "when": "estimated_monthly_payment != null && dti <= 0.4 && pti <= 0.35",
+      "type": "success",
+      "message": "✅ Eligible. Estimated payment: {estimated_monthly_payment:N2} EGP. DTI: {dti:P2}. PTI: {pti:P2}."
+    },
+    {
+      "id": "borderline",
+      "when": "estimated_monthly_payment != null && dti <= 0.4 && pti > 0.35 && pti <= 0.45",
+      "type": "warning",
+      "message": "⚠️ Borderline. Estimated payment: {estimated_monthly_payment:N2} EGP. Payment-to-income: {pti:P2}. Consider lowering the loan amount or increasing tenor."
+    },
+    {
+      "id": "rejected",
+      "when": "estimated_monthly_payment == null || dti > 0.4 || pti > 0.45",
+      "type": "error",
+      "message": "❌ Not eligible based on current inputs. Fix errors or try reducing debt/loan amount."
     }
   ]
 }

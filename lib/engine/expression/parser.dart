@@ -213,6 +213,35 @@ class UnaryOpNode extends ASTNode {
   }
 }
 
+/// Ternary conditional node (condition ? trueExpr : falseExpr)
+class TernaryNode extends ASTNode {
+  final ASTNode condition;
+  final ASTNode trueExpr;
+  final ASTNode falseExpr;
+
+  TernaryNode(this.condition, this.trueExpr, this.falseExpr);
+
+  @override
+  dynamic evaluate(Map<String, dynamic> context) {
+    final condValue = condition.evaluate(context);
+    final condBool = _toBool(condValue);
+
+    // Lazy evaluation: only evaluate chosen branch
+    if (condBool) {
+      return trueExpr.evaluate(context);
+    } else {
+      return falseExpr.evaluate(context);
+    }
+  }
+
+  bool _toBool(dynamic value) {
+    if (value is bool) return value;
+    if (value == null) return false;
+    if (value is num) return value != 0;
+    return false;
+  }
+}
+
 /// Recursive descent parser for expressions
 class Parser {
   final List<Token> tokens;
@@ -237,9 +266,24 @@ class Parser {
     }
   }
 
-  // expression → or
+  // expression → ternary
   ASTNode _expression() {
-    return _or();
+    return _ternary();
+  }
+
+  // ternary → or ( "?" expression ":" ternary )?
+  // Right-associative: a ? b : c ? d : e  =>  a ? b : (c ? d : e)
+  ASTNode _ternary() {
+    ASTNode expr = _or();
+
+    if (_match([TokenType.question])) {
+      final trueExpr = _expression(); // Allow nested ternaries in true branch
+      _consume(TokenType.colon, 'Expected ":" after true expression in ternary');
+      final falseExpr = _ternary(); // Right-associative
+      return TernaryNode(expr, trueExpr, falseExpr);
+    }
+
+    return expr;
   }
 
   // or → and ( "||" and )*

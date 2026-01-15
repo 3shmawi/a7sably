@@ -133,6 +133,14 @@ class Tokenizer {
         }
         break;
 
+      case '?':
+        _addToken(TokenType.question, '?', start);
+        break;
+
+      case ':':
+        _addToken(TokenType.colon, ':', start);
+        break;
+
       default:
         if (_isDigit(char)) {
           _number(start);
