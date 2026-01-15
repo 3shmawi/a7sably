@@ -49,6 +49,13 @@ class ComputedFieldsCard extends StatelessWidget {
 
             const SizedBox(height: 16),
 
+            // Graph issues banner
+            if (engine.graphIssues.isNotEmpty &&
+                engine.graphIssues.any((issue) => issue.isError)) ...[
+              _buildGraphIssuesBanner(context),
+              const SizedBox(height: 12),
+            ],
+
             // Computed fields list
             ...computed.map((field) {
               final value = engine.values[field.id];
@@ -156,6 +163,54 @@ class ComputedFieldsCard extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGraphIssuesBanner(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final errorIssues = engine.graphIssues.where((i) => i.isError).toList();
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.error_outline,
+                color: colorScheme.onErrorContainer,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Dependency Graph Issues',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: colorScheme.onErrorContainer,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...errorIssues.map((issue) => Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  '• ${issue.message}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onErrorContainer,
+                  ),
+                ),
+              )),
         ],
       ),
     );

@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import '../models/form_definition.dart';
 import '../models/schema_issue.dart';
+import 'computed_recalculator.dart';
 import 'engine_state.dart';
 import 'form_loader.dart';
 import 'form_schema_validator.dart';
 import 'field_validator.dart';
-import 'expression/evaluator.dart';
+import 'graph/dependency_graph.dart';
+import 'graph/graph_issue.dart';
 
 /// Core engine for managing form state and computation orchestration
 /// 
@@ -32,6 +34,12 @@ class FormEngine extends ChangeNotifier {
   
   /// Computation errors per computed field (computedId -> error message)
   final Map<String, String?> _computedErrors = {};
+  
+  /// Dependency graph for computed fields
+  DependencyGraph? _dependencyGraph;
+  
+  /// Graph issues (cycles, unknown dependencies)
+  List<GraphIssue> _graphIssues = [];
 
   // Getters
   FormDefinition? get formDefinition => _formDefinition;
@@ -42,6 +50,8 @@ class FormEngine extends ChangeNotifier {
   Map<String, dynamic> get values => Map.unmodifiable(_values);
   Map<String, String?> get fieldErrors => Map.unmodifiable(_fieldErrors);
   Map<String, String?> get computedErrors => Map.unmodifiable(_computedErrors);
+  List<GraphIssue> get graphIssues => List.unmodifiable(_graphIssues);
+  DependencyGraph? get dependencyGraph => _dependencyGraph;
 
   // Convenience getters
   bool get isIdle => _state.isIdle;
@@ -82,10 +92,14 @@ class FormEngine extends ChangeNotifier {
         _values[field.id] = null;
       }
       
-      // Initialize computed fields (will be calculated in future milestones)
+      // Initialize computed fields
       for (final computed in _formDefinition!.computed) {
         _values[computed.id] = null;
       }
+      
+      // Build dependency graph
+      _dependencyGraph = DependencyGraph.build(_formDefinition!);
+      _graphIssues = _dependencyGraph!.issues;
       
       _state = EngineState.ready;
       notifyListeners();
@@ -101,7 +115,7 @@ class FormEngine extends ChangeNotifier {
     return _values[fieldId];
   }
 
-  /// Sets the value for a field and triggers recomputation (future milestone)
+  /// Sets the value for a field and triggers recomputation
   void setValue(String fieldId, dynamic value) {
     if (!_values.containsKey(fieldId)) {
       throw ArgumentError('Field "$fieldId" does not exist in the form');
@@ -123,8 +137,9 @@ class FormEngine extends ChangeNotifier {
       _fieldErrors[fieldId] = null;
     }
     
-    // Future: Trigger dependency graph recomputation
-    // Future: Execute rules
+    // Incremental recompute on change (future feature)
+    // For now, compute only on submit
+    // To enable: check settings.computeOn and call _recomputeAffectedByInput(fieldId)
     
     notifyListeners();
   }
@@ -164,80 +179,45 @@ class FormEngine extends ChangeNotifier {
     return allValid;
   }
 
-  /// Computes all computed fields based on current values
+  /// Computes all computed fields using dependency graph
   void computeAllComputedFields() {
-    if (_formDefinition == null) return;
+    if (_formDefinition == null || _dependencyGraph == null) return;
 
     _computedErrors.clear();
 
-    // Create context from current values (inputs + already-computed)
-    final context = Map<String, dynamic>.from(_values);
-
-    // Process computed fields in JSON order
-    for (final computed in _formDefinition!.computed) {
-      try {
-        // Check if all dependencies are available
-        bool allDepsAvailable = true;
-        for (final depId in computed.dependsOn) {
-          if (!context.containsKey(depId)) {
-            _computedErrors[computed.id] = 'Dependency "$depId" not found';
-            allDepsAvailable = false;
-            break;
-          }
-        }
-
-        if (!allDepsAvailable) {
-          _values[computed.id] = null;
-          continue;
-        }
-
-        // Check if any dependency is null
-        bool anyDepNull = false;
-        for (final depId in computed.dependsOn) {
-          if (context[depId] == null) {
-            anyDepNull = true;
-            break;
-          }
-        }
-
-        if (anyDepNull) {
-          // Dependencies are null, result is null (not an error)
-          _values[computed.id] = null;
-          continue;
-        }
-
-        // Evaluate expression
-        final result = ExpressionEvaluator.evaluateSafe(
-          computed.expression,
-          context,
-        );
-
-        if (result['error'] != null) {
-          _computedErrors[computed.id] = result['error'] as String;
-          _values[computed.id] = null;
-        } else {
-          var value = result['value'];
-          
-          // Apply decimal precision if type is number
-          if (computed.type == 'number' && value != null) {
-            final precision = _formDefinition!.settings.decimalPrecision;
-            if (precision != null) {
-              value = double.parse(value.toStringAsFixed(precision));
-            }
-          }
-          
-          _values[computed.id] = value;
-          // Update context for next computed fields
-          context[computed.id] = value;
-        }
-      } catch (e) {
-        _computedErrors[computed.id] = 'Computation failed: $e';
-        _values[computed.id] = null;
+    // If graph has cycles, mark cyclic nodes as errors
+    if (_dependencyGraph!.hasErrors) {
+      final cyclicNodes = _dependencyGraph!.nodesInCycles;
+      for (final node in cyclicNodes) {
+        _computedErrors[node] = 'Part of dependency cycle';
+        _values[node] = null;
+      }
+      
+      // Only compute non-cyclic nodes if we have a partial topo order
+      if (_dependencyGraph!.topoOrder == null) {
+        notifyListeners();
+        return;
       }
     }
 
+    // Use topological order for computation
+    final topoOrder = _dependencyGraph!.topoOrder!;
+    final targets = _dependencyGraph!.computedIds;
+
+    final result = ComputedRecalculator.recompute(
+      form: _formDefinition!,
+      topoOrder: topoOrder,
+      targets: targets,
+      values: _values,
+      decimalPrecision: _formDefinition!.settings.decimalPrecision,
+    );
+
+    // Update errors
+    _computedErrors.addAll(result.errors);
+
     notifyListeners();
   }
+
 
   /// Submits the form after validation and computes results
   /// Returns true if submission is successful (all fields valid)
@@ -271,6 +251,8 @@ class FormEngine extends ChangeNotifier {
     _values.clear();
     _fieldErrors.clear();
     _computedErrors.clear();
+    _dependencyGraph = null;
+    _graphIssues = [];
     notifyListeners();
   }
 
