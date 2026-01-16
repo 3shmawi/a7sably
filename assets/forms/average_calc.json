@@ -1,121 +1,71 @@
 {
   "schemaVersion": 1,
-  "formId": "transport_fare_calc_v2",
-  "title": "حاسبة أجرة المواصلات (تفصيلية)",
-  "description": "احسب العجز/الزيادة في الأجرة، ومعرفة عدد الركاب الذين لم يدفعوا (أو ما يعادلهم).",
+  "formId": "average_calc_v1",
+  "title": "Average Calculator",
+  "description": "Enter two numbers to calculate the average.",
   "settings": {
     "validateOn": "submit",
     "decimalPrecision": 2,
-    "submitButtonText": "احسب",
-    "resultStrategy": "firstMatch",
-    "currencyCode": "EGP"
+    "submitButtonText": "Calculate"
   },
   "fields": [
     {
-      "id": "fare_price",
-      "label": "ثمن الأجرة للفرد",
+      "id": "a",
+      "label": "First number",
       "type": "number",
       "required": true,
-      "ui": { "hint": "مثال: 10", "keyboard": "number" },
-      "constraints": { "min": 0.01 }
+      "ui": {
+        "hint": "e.g. 10",
+        "keyboard": "number"
+      },
+      "constraints": {
+        "min": 0,
+        "max": 1000,
+        "step": 1
+      }
     },
     {
-      "id": "passengers_count",
-      "label": "عدد الركاب",
+      "id": "b",
+      "label": "Second number",
       "type": "number",
       "required": true,
-      "ui": { "hint": "مثال: 14", "keyboard": "number" },
-      "constraints": { "min": 1, "step": 1 }
-    },
-    {
-      "id": "collected_amount",
-      "label": "المبلغ اللي اتجمع",
-      "type": "number",
-      "required": true,
-      "ui": { "hint": "مثال: 150", "keyboard": "number" },
-      "constraints": { "min": 0 }
+      "ui": {
+        "hint": "e.g. 20",
+        "keyboard": "number"
+      },
+      "constraints": {
+        "min": 0,
+        "max": 1000,
+        "step": 1
+      }
     }
   ],
   "computed": [
     {
-      "id": "expected_total",
-      "label": "إجمالي الأجرة المفروض تتجمع",
+      "id": "avg",
+      "label": "Average",
       "type": "number",
-      "dependsOn": ["fare_price", "passengers_count"],
-      "expression": "fare_price * passengers_count",
-      "ui": { "show": true }
-    },
-    {
-      "id": "difference",
-      "label": "الفرق (المتجمع - المفروض)",
-      "type": "number",
-      "dependsOn": ["collected_amount", "expected_total"],
-      "expression": "collected_amount - expected_total",
-      "ui": { "show": true }
-    },
-    {
-      "id": "shortage_amount",
-      "label": "قيمة العجز",
-      "type": "number",
-      "dependsOn": ["difference"],
-      "expression": "0 - difference",
-      "ui": { "show": false }
-    },
-    {
-      "id": "missing_people_equivalent",
-      "label": "عدد الركاب اللي مدفعوش (أو ما يعادلهم)",
-      "type": "number",
-      "dependsOn": ["shortage_amount", "fare_price", "difference"],
-      "expression": "difference < 0 ? (shortage_amount / fare_price) : 0",
-      "ui": { "show": true }
-    },
-    {
-      "id": "paid_people_equivalent",
-      "label": "عدد الركاب اللي دفعوا (أو ما يعادلهم)",
-      "type": "number",
-      "dependsOn": ["passengers_count", "missing_people_equivalent"],
-      "expression": "passengers_count - missing_people_equivalent",
-      "ui": { "show": true }
+      "dependsOn": ["a", "b"],
+      "expression": "(a + b) / 2",
+      "ui": {
+        "show": true
+      }
     }
   ],
   "rules": [
     {
-      "id": "collected_more_than_expected",
-      "when": "difference > 0",
-      "severity": "warning",
-      "message": "في زيادة في المبلغ المتجمع."
-    },
-    {
-      "id": "collected_exact",
-      "when": "difference == 0",
-      "severity": "info",
-      "message": "المبلغ المتجمع مطابق للأجرة المطلوبة."
-    },
-    {
-      "id": "collected_short",
-      "when": "difference < 0",
+      "id": "sanity_check",
+      "when": "a < 0 || b < 0",
       "severity": "error",
-      "message": "في عجز في المبلغ المتجمع."
+      "message": "Numbers cannot be negative."
     }
   ],
   "resultMessages": [
     {
-      "id": "result_exact",
-      "when": "difference == 0",
-      "type": "success",
-      "message": "✅ تمام.\n- الأجرة للفرد: {fare_price:C}\n- عدد الركاب: {passengers_count:N0}\n- إجمالي المفروض: {expected_total:C}\n- إجمالي المتجمع: {collected_amount:C}\nالنتيجة: مفيش عجز ولا زيادة."
-    },
-    {
-      "id": "result_extra",
-      "when": "difference > 0",
-      "type": "warning",
-      "message": "⚠️ في زيادة.\n- الأجرة للفرد: {fare_price:C}\n- عدد الركاب: {passengers_count:N0}\n- إجمالي المفروض: {expected_total:C}\n- إجمالي المتجمع: {collected_amount:C}\n- الزيادة: {difference:C}"
-    },
-    {
-      "id": "result_shortage",
-      "when": "difference < 0",
-      "type": "error",
-      "message": "❌ في عجز.\n- الأجرة للفرد: {fare_price:C}\n- عدد الركاب: {passengers_count:N0}\n- إجمالي المفروض: {expected_total:C}\n- إجمالي المتجمع: {collected_amount:C}\n- العجز: {shortage_amount:C}\n- عدد اللي مدفعوش (أو ما يعادلهم): {missing_people_equivalent:N2}\n- عدد اللي دفعوا (أو ما يعادلهم): {paid_people_equivalent:N2}\nملاحظة: لو الرقم مش صحيح/مش عدد صحيح، ده معناه إن في حد دفع جزء من الأجرة أو فيه فرق مش مضاعف للأجرة."
+      "id": "ok",
+      "when": "avg != null",
+      "type": "info",
+      "message": "The average is {avg}."
     }
   ]
 }
