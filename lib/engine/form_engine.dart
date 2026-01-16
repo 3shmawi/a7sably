@@ -3,6 +3,8 @@ import '../models/form_definition.dart';
 import '../models/schema_issue.dart';
 import 'computed_recalculator.dart';
 import 'engine_state.dart';
+import 'explain/explain_builder.dart';
+import 'explain/explain_models.dart';
 import 'form_loader.dart';
 import 'form_schema_validator.dart';
 import 'field_validator.dart';
@@ -58,6 +60,9 @@ class FormEngine extends ChangeNotifier {
   
   /// Result evaluation issues
   List<ResultIssue> _resultIssues = [];
+  
+  /// Explainability for computed fields
+  Map<String, ComputedExplain> _computedExplains = {};
 
   // Getters
   FormDefinition? get formDefinition => _formDefinition;
@@ -74,6 +79,7 @@ class FormEngine extends ChangeNotifier {
   List<RuleIssue> get ruleIssues => List.unmodifiable(_ruleIssues);
   List<ResultOutput> get results => List.unmodifiable(_results);
   List<ResultIssue> get resultIssues => List.unmodifiable(_resultIssues);
+  Map<String, ComputedExplain> get computedExplains => Map.unmodifiable(_computedExplains);
   
   // Rule result getters
   List<RuleResult> get globalRules =>
@@ -249,6 +255,14 @@ class FormEngine extends ChangeNotifier {
     // Update errors
     _computedErrors.addAll(result.errors);
 
+    // Build explainability information
+    _computedExplains = ExplainBuilder.buildAllComputedExplains(
+      form: _formDefinition!,
+      values: _values,
+      computedErrors: _computedErrors,
+      graphIssues: _graphIssues,
+    );
+
     notifyListeners();
   }
 
@@ -347,6 +361,7 @@ class FormEngine extends ChangeNotifier {
     _ruleIssues.clear();
     _results.clear();
     _resultIssues.clear();
+    _computedExplains.clear();
     notifyListeners();
   }
 
@@ -365,6 +380,7 @@ class FormEngine extends ChangeNotifier {
     _ruleIssues.clear();
     _results.clear();
     _resultIssues.clear();
+    _computedExplains.clear();
     notifyListeners();
   }
 

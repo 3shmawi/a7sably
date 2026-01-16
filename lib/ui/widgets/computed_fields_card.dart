@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../engine/form_engine.dart';
 import '../../models/computed_field.dart';
+import 'explain_bottom_sheet.dart';
 
 /// Card displaying computed field results
 class ComputedFieldsCard extends StatelessWidget {
@@ -97,7 +98,7 @@ class ComputedFieldsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Label and value
+          // Label and value with explain icon
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,7 +112,7 @@ class ComputedFieldsCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              if (error == null)
+              if (error == null) ...[
                 Text(
                   _formatValue(value),
                   style: theme.textTheme.titleLarge?.copyWith(
@@ -119,6 +120,28 @@ class ComputedFieldsCard extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+                // Show info icon if value is null
+                if (value == null) ...[
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () {
+                      final explain = engine.computedExplains[field.id];
+                      if (explain != null) {
+                        ExplainBottomSheet.show(context, explain);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.info_outline,
+                        size: 20,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ],
           ),
 
