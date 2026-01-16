@@ -156,25 +156,30 @@ class Tokenizer {
   }
 
   void _number(int start) {
-    while (_isDigit(_peek())) {
+    // Note: The first digit has already been consumed by _scanToken's _advance()
+    // So we start by consuming remaining digits
+    while (!_isAtEnd() && _isDigit(_peek())) {
       _advance();
     }
 
     // Look for decimal point
-    if (_peek() == '.' && _isDigit(_peekNext())) {
+    if (!_isAtEnd() && _peek() == '.' && _isDigit(_peekNext())) {
       _advance(); // consume '.'
-      while (_isDigit(_peek())) {
+      while (!_isAtEnd() && _isDigit(_peek())) {
         _advance();
       }
     }
 
     final lexeme = source.substring(start, _current);
+    if (lexeme.isEmpty) {
+      throw ExpressionError('Empty number lexeme at position $start', start);
+    }
     final value = double.parse(lexeme);
     _addToken(TokenType.number, lexeme, start, value);
   }
 
   void _identifier(int start) {
-    while (_isAlphaNumeric(_peek())) {
+    while (!_isAtEnd() && _isAlphaNumeric(_peek())) {
       _advance();
     }
 
@@ -224,13 +229,13 @@ class Tokenizer {
   }
 
   bool _isDigit(String char) {
-    if (char == '\0') return false;
-    return char.codeUnitAt(0) >= '0'.codeUnitAt(0) &&
-        char.codeUnitAt(0) <= '9'.codeUnitAt(0);
+    if (char.isEmpty || char.codeUnitAt(0) == 0) return false;
+    final code = char.codeUnitAt(0);
+    return code >= '0'.codeUnitAt(0) && code <= '9'.codeUnitAt(0);
   }
 
   bool _isAlpha(String char) {
-    if (char == '\0') return false;
+    if (char.isEmpty || char.codeUnitAt(0) == 0) return false;
     final code = char.codeUnitAt(0);
     return (code >= 'a'.codeUnitAt(0) && code <= 'z'.codeUnitAt(0)) ||
         (code >= 'A'.codeUnitAt(0) && code <= 'Z'.codeUnitAt(0)) ||
