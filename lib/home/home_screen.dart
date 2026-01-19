@@ -60,9 +60,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
             return Column(
               children: [
+                const SizedBox(height: 10),
                 // Search bar
                 Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
@@ -186,8 +187,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-
-                const SizedBox(height: 16),
+ 
 
                 // Grid
                 Expanded(
@@ -227,13 +227,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: GridView.builder(
                                 key: ValueKey(_controller.query +
                                     _controller.sortMode.toString()),
-                                padding: const EdgeInsets.all(16),
+                                padding: const EdgeInsets.only(left: 16, right: 16, top: 10, bottom: 100),
                                 gridDelegate:
                                     SliverGridDelegateWithFixedCrossAxisCount(
                                   crossAxisCount: crossAxisCount,
                                   crossAxisSpacing: 16,
                                   mainAxisSpacing: 16,
-                                  childAspectRatio: 0.85,
+                                  childAspectRatio: .67,
                                 ),
                                 itemCount: _controller.filtered.length,
                                 itemBuilder: (context, index) {

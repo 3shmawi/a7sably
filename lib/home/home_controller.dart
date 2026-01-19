@@ -24,7 +24,8 @@ class HomeController extends ChangeNotifier {
   bool get isLoading => _isLoading;
 
   List<CalculatorSummary> get filtered {
-    var result = _all;
+    // Create a mutable copy first
+    var result = List<CalculatorSummary>.from(_all);
 
     // Filter by search query
     if (_query.isNotEmpty) {
