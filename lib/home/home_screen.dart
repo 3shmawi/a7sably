@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/mock_calculator_repository.dart';
+import '../onboarding/suggestions_empty_state_screen.dart';
 import '../ui/screens/form_runner_screen.dart';
 import 'home_controller.dart';
 import 'widgets/calculator_card.dart';
@@ -191,27 +192,29 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 // Grid
                 Expanded(
-                  child: _controller.filtered.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.search_off,
-                                size: 64,
-                                color: colorScheme.onSurfaceVariant
-                                    .withValues(alpha: 0.5),
+                  child: _controller.all.isEmpty
+                      ? _buildEmptyState(context)
+                      : _controller.filtered.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.search_off,
+                                    size: 64,
+                                    color: colorScheme.onSurfaceVariant
+                                        .withValues(alpha: 0.5),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'No calculators found',
+                                    style: theme.textTheme.titleMedium?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'No calculators found',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
+                            )
                       : LayoutBuilder(
                           builder: (context, constraints) {
                             // Determine column count based on width
@@ -266,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openCalculator(calculator) async {
+  void _openCalculator(dynamic calculator) async {
     // Update last used time
     await _controller.updateLastUsed(calculator.id);
 
@@ -283,7 +286,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showActionsSheet(BuildContext context, calculator) {
+  void _showActionsSheet(BuildContext context, dynamic calculator) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -304,6 +307,44 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 8),
+              // Default actions
+              if (!calculator.isDefault)
+                ListTile(
+                  leading: Icon(
+                    Icons.home,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  title: const Text('Set as Default'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _controller.setDefault(calculator.id);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('${calculator.title} set as default'),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                ),
+              if (calculator.isDefault)
+                ListTile(
+                  leading: Icon(
+                    Icons.home_outlined,
+                    color: Theme.of(context).colorScheme.secondary,
+                  ),
+                  title: const Text('Remove Default'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _controller.removeDefault(calculator.id);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Default removed'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                ),
+              // Favorite action
               ListTile(
                 leading: Icon(
                   calculator.isFavorite ? Icons.star : Icons.star_border,
@@ -316,6 +357,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _controller.toggleFavorite(calculator.id);
                 },
               ),
+              // Duplicate action
               ListTile(
                 leading: const Icon(Icons.copy),
                 title: const Text('Duplicate'),
@@ -330,6 +372,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
+              // Delete action
               ListTile(
                 leading: const Icon(Icons.delete, color: Colors.red),
                 title: const Text('Delete', style: TextStyle(color: Colors.red)),
@@ -396,6 +439,70 @@ class _HomeScreenState extends State<HomeScreen> {
             child: const Text('OK'),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Icon(
+                Icons.calculate_outlined,
+                size: 56,
+                color: colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'No calculators yet',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Get started by adding a calculator from our templates',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SuggestionsEmptyStateScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Browse Templates'),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

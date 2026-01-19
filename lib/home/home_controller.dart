@@ -117,4 +117,23 @@ class HomeController extends ChangeNotifier {
       debugPrint('Error updating last used: $e');
     }
   }
+
+  Future<void> setDefault(String id) async {
+    try {
+      await _repository.setDefault(id);
+      await loadCalculators();
+    } catch (e) {
+      debugPrint('Error setting default: $e');
+    }
+  }
+
+  Future<void> removeDefault(String id) async {
+    try {
+      final calc = _all.firstWhere((c) => c.id == id);
+      await _repository.update(calc.copyWith(isDefault: false));
+      await loadCalculators();
+    } catch (e) {
+      debugPrint('Error removing default: $e');
+    }
+  }
 }

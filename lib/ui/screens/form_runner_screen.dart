@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../engine/form_engine.dart';
+import '../../home/home_screen.dart';
 import '../widgets/computed_fields_card.dart';
 import '../widgets/debug_values_card.dart';
 import '../widgets/field_renderer.dart';
@@ -61,6 +62,22 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
     }
     _engine.dispose();
     super.dispose();
+  }
+
+  /// Navigate back to all calculators (smart navigation)
+  void _navigateToAllCalculators() {
+    if (Navigator.of(context).canPop()) {
+      // If we have a navigation stack, pop back to HomeScreen
+      Navigator.pop(context);
+    } else {
+      // If no stack (launched as default), replace with HomeScreen
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const HomeScreen(),
+        ),
+      );
+    }
   }
 
   /// Returns true if the field type is focusable (text/number inputs)
@@ -214,23 +231,21 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
           },
         ),
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _navigateToAllCalculators,
+        icon: const Icon(Icons.grid_view),
+        label: const Text('All Calculators'),
+      ),
     );
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
-    final theme = Theme.of(context);
-    final title = widget.titleOverride ?? 
+     final title = widget.titleOverride ?? 
                   _engine.formDefinition?.title ?? 
                   'Form Runner';
 
     return AppBar(
-      leading: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Icon(
-          Icons.calculate,
-          color: theme.colorScheme.primary,
-        ),
-      ),
+     automaticallyImplyLeading: false,
       title: Text(title),
       actions: [
         if (_engine.isReady)

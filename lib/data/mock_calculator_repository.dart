@@ -1,9 +1,12 @@
 import 'calculator_repository.dart';
 import 'models/calculator_summary.dart';
+import '../templates/calculator_template.dart';
 
 /// Mock repository for development
 class MockCalculatorRepository implements CalculatorRepository {
-  final List<CalculatorSummary> _calculators = _createMockData();
+  // Start with empty list for first-time experience
+  // Set to _createMockData() for testing with populated data
+  final List<CalculatorSummary> _calculators = [];
 
   @override
   Future<List<CalculatorSummary>> getAll() async {
@@ -20,6 +23,69 @@ class MockCalculatorRepository implements CalculatorRepository {
     } catch (_) {
       return null;
     }
+  }
+
+  @override
+  Future<CalculatorSummary?> getDefault() async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    try {
+      return _calculators.firstWhere((calc) => calc.isDefault);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> setDefault(String id) async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    
+    // First, unset any existing default
+    for (var i = 0; i < _calculators.length; i++) {
+      if (_calculators[i].isDefault) {
+        _calculators[i] = _calculators[i].copyWith(isDefault: false);
+      }
+    }
+    
+    // Then set the new default
+    final index = _calculators.indexWhere((calc) => calc.id == id);
+    if (index != -1) {
+      _calculators[index] = _calculators[index].copyWith(isDefault: true);
+    }
+  }
+
+  @override
+  Future<CalculatorSummary> addFromTemplate(
+    CalculatorTemplate template, {
+    bool setAsDefault = false,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    
+    final now = DateTime.now();
+    final newCalculator = CalculatorSummary(
+      id: '${template.templateId}_${now.millisecondsSinceEpoch}',
+      title: template.title,
+      description: template.description,
+      icon: template.icon,
+      isFavorite: false,
+      isDefault: setAsDefault,
+      jsonAssetPath: template.jsonAssetPath,
+      createdAt: now,
+      lastUsedAt: now,
+      version: 'v1',
+      status: 'published',
+    );
+
+    // If setting as default, unset any existing default
+    if (setAsDefault) {
+      for (var i = 0; i < _calculators.length; i++) {
+        if (_calculators[i].isDefault) {
+          _calculators[i] = _calculators[i].copyWith(isDefault: false);
+        }
+      }
+    }
+
+    _calculators.insert(0, newCalculator);
+    return newCalculator;
   }
 
   @override
@@ -53,6 +119,7 @@ class MockCalculatorRepository implements CalculatorRepository {
       description: original.description,
       icon: original.icon,
       isFavorite: false,
+      isDefault: false,
       jsonAssetPath: original.jsonAssetPath,
       createdAt: DateTime.now(),
       lastUsedAt: DateTime.now(),
@@ -80,6 +147,8 @@ class MockCalculatorRepository implements CalculatorRepository {
     }
   }
 
+  // Kept for reference if you want to populate with mock data for testing
+  // ignore: unused_element
   static List<CalculatorSummary> _createMockData() {
     final now = DateTime.now();
 
@@ -90,6 +159,7 @@ class MockCalculatorRepository implements CalculatorRepository {
         description: 'Calculate the average of two numbers quickly',
         icon: '📊',
         isFavorite: true,
+        isDefault: false,
         jsonAssetPath: 'assets/forms/average_calc.json',
         createdAt: now.subtract(const Duration(days: 30)),
         lastUsedAt: now.subtract(const Duration(hours: 2)),
@@ -102,6 +172,7 @@ class MockCalculatorRepository implements CalculatorRepository {
         description: 'احسب العجز والزيادة في الأجرة وعدد الركاب',
         icon: '🚌',
         isFavorite: true,
+        isDefault: true, // This is the default calculator
         jsonAssetPath: 'assets/forms/transport_fare_calc_v2.json',
         createdAt: now.subtract(const Duration(days: 7)),
         lastUsedAt: now.subtract(const Duration(minutes: 30)),
@@ -114,6 +185,7 @@ class MockCalculatorRepository implements CalculatorRepository {
         description: 'Split breakfast costs among friends fairly',
         icon: '🍳',
         isFavorite: false,
+        isDefault: false,
         jsonAssetPath: 'assets/forms/average_calc.json', // Reuse for now
         createdAt: now.subtract(const Duration(days: 14)),
         lastUsedAt: now.subtract(const Duration(days: 1)),
@@ -126,6 +198,7 @@ class MockCalculatorRepository implements CalculatorRepository {
         description: 'Calculate final price after discount percentage',
         icon: '🏷️',
         isFavorite: false,
+        isDefault: false,
         jsonAssetPath: 'assets/forms/average_calc.json', // Reuse for now
         createdAt: now.subtract(const Duration(days: 21)),
         lastUsedAt: now.subtract(const Duration(days: 3)),
@@ -138,6 +211,7 @@ class MockCalculatorRepository implements CalculatorRepository {
         description: 'Check if you qualify for a loan based on income and expenses',
         icon: '💰',
         isFavorite: true,
+        isDefault: false,
         jsonAssetPath: 'assets/forms/average_calc.json', // Reuse for now
         createdAt: now.subtract(const Duration(days: 45)),
         lastUsedAt: now.subtract(const Duration(days: 7)),
@@ -150,6 +224,7 @@ class MockCalculatorRepository implements CalculatorRepository {
         description: 'Calculate your Body Mass Index and health category',
         icon: '⚖️',
         isFavorite: false,
+        isDefault: false,
         jsonAssetPath: 'assets/forms/average_calc.json', // Reuse for now
         createdAt: now.subtract(const Duration(days: 60)),
         lastUsedAt: now.subtract(const Duration(days: 15)),
@@ -162,6 +237,7 @@ class MockCalculatorRepository implements CalculatorRepository {
         description: 'Convert between different currencies (static rates)',
         icon: '💱',
         isFavorite: false,
+        isDefault: false,
         jsonAssetPath: 'assets/forms/average_calc.json', // Reuse for now
         createdAt: now.subtract(const Duration(days: 90)),
         lastUsedAt: now.subtract(const Duration(days: 30)),
@@ -174,6 +250,7 @@ class MockCalculatorRepository implements CalculatorRepository {
         description: 'Split fuel costs for road trips based on distance',
         icon: '⛽',
         isFavorite: false,
+        isDefault: false,
         jsonAssetPath: 'assets/forms/average_calc.json', // Reuse for now
         createdAt: now.subtract(const Duration(days: 10)),
         lastUsedAt: now.subtract(const Duration(days: 5)),
@@ -186,6 +263,7 @@ class MockCalculatorRepository implements CalculatorRepository {
         description: 'Calculate tip amount and total with split options',
         icon: '🧾',
         isFavorite: true,
+        isDefault: false,
         jsonAssetPath: 'assets/forms/average_calc.json', // Reuse for now
         createdAt: now.subtract(const Duration(days: 5)),
         lastUsedAt: now.subtract(const Duration(hours: 6)),
@@ -198,6 +276,7 @@ class MockCalculatorRepository implements CalculatorRepository {
         description: 'Track progress towards your savings target',
         icon: '🎯',
         isFavorite: false,
+        isDefault: false,
         jsonAssetPath: 'assets/forms/average_calc.json', // Reuse for now
         createdAt: now.subtract(const Duration(days: 2)),
         lastUsedAt: now.subtract(const Duration(hours: 12)),

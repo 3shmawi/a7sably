@@ -72,130 +72,147 @@ class _CalculatorCardState extends State<CalculatorCard>
             return const SizedBox.shrink();
           }
 
-          return ScaleTransition(
-            scale: _scaleAnimation,
-            child: Hero(
-              tag: 'calculator_${widget.calculator.id}',
-              child: Card(
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: InkWell(
-                  onTap: () {
-                    _scaleController.forward().then((_) {
-                      _scaleController.reverse();
-                    });
-                    widget.onTap();
-                  },
-                  onLongPress: widget.onLongPress,
-                  borderRadius: BorderRadius.circular(16),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          final cardWidget = Card(
+            elevation: 2,
+            clipBehavior: Clip.antiAliasWithSaveLayer,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: InkWell(
+              onTap: () {
+                _scaleController.forward().then((_) {
+                  _scaleController.reverse();
+                });
+                widget.onTap();
+              },
+              onLongPress: widget.onLongPress,
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header: Icon and Favorite
+                    Row(
                       children: [
-                        // Header: Icon and Favorite
-                        Row(
-                          children: [
-                            // Icon
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: colorScheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  widget.calculator.icon,
-                                  style: const TextStyle(fontSize: 24),
-                                ),
-                              ),
-                            ),
-
-                            const Spacer(),
-
-                            // Favorite button
-                            IconButton(
-                              icon: Icon(
-                                widget.calculator.isFavorite
-                                    ? Icons.star
-                                    : Icons.star_border,
-                                color: widget.calculator.isFavorite
-                                    ? Colors.amber
-                                    : colorScheme.onSurfaceVariant,
-                              ),
-                              onPressed: widget.onFavoriteToggle,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        // Title
-                        Text(
-                          widget.calculator.title,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+                        // Icon
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-
-                        const SizedBox(height: 4),
-
-                        // Description
-                        Text(
-                          widget.calculator.description,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
+                          child: Center(
+                            child: Text(
+                              widget.calculator.icon,
+                              style: const TextStyle(fontSize: 24),
+                            ),
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
 
                         const Spacer(),
 
-                        // Footer: Chips and Meta
-                        Wrap(
-                          spacing: 4,
-                          runSpacing: 4,
-                          children: [
-                            // Status chip
-                            _Chip(
-                              label: widget.calculator.status == 'published'
-                                  ? 'Published'
-                                  : 'Draft',
-                              color: widget.calculator.status == 'published'
-                                  ? colorScheme.primary
-                                  : colorScheme.tertiary,
-                            ),
-
-                            // Version chip
-                            _Chip(
-                              label: widget.calculator.version,
-                              color: colorScheme.secondary,
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        // Last used
-                        Text(
-                          widget.calculator.relativeTime,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                        // Favorite button
+                        IconButton(
+                          icon: Icon(
+                            widget.calculator.isFavorite
+                                ? Icons.star
+                                : Icons.star_border,
+                            color: widget.calculator.isFavorite
+                                ? Colors.amber
+                                : colorScheme.onSurfaceVariant,
                           ),
+                          onPressed: widget.onFavoriteToggle,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
                         ),
                       ],
                     ),
-                  ),
+
+                    const SizedBox(height: 12),
+
+                    // Title
+                    Text(
+                      widget.calculator.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    // Description
+                    Text(
+                      widget.calculator.description,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+
+                    const Spacer(),
+
+                    // Footer: Chips and Meta
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: [
+                        // Status chip
+                        _Chip(
+                          label: widget.calculator.status == 'published'
+                              ? 'Published'
+                              : 'Draft',
+                          color: widget.calculator.status == 'published'
+                              ? colorScheme.primary
+                              : colorScheme.tertiary,
+                        ),
+
+                        // Version chip
+                        _Chip(
+                          label: widget.calculator.version,
+                          color: colorScheme.secondary,
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    // Last used
+                    Text(
+                      widget.calculator.relativeTime,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.7,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
+            ),
+          );
+
+          return ScaleTransition(
+            scale: _scaleAnimation,
+            child: Hero(
+              tag: 'calculator_${widget.calculator.id}',
+              child: widget.calculator.isDefault
+                  ? Banner(
+                      message: 'Default',
+                      location: BannerLocation.topEnd,
+                      color: colorScheme.primary,
+                      textStyle: TextStyle(
+                        color: colorScheme.onPrimary,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      child: cardWidget,
+                    )
+                  : cardWidget,
             ),
           );
         },
@@ -208,10 +225,7 @@ class _Chip extends StatelessWidget {
   final String label;
   final Color color;
 
-  const _Chip({
-    required this.label,
-    required this.color,
-  });
+  const _Chip({required this.label, required this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -221,13 +235,18 @@ class _Chip extends StatelessWidget {
         color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }

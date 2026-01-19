@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'home/home_screen.dart';
+import 'app_entry_screen.dart';
 import 'ui/theme/app_theme.dart';
 
 void main() {
@@ -18,7 +18,7 @@ class A7sablyApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
-      home: const HomeScreen(),
+      home: const AppEntryScreen(),
     );
   }
 }
