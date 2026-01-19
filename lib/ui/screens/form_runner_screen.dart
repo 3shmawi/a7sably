@@ -12,7 +12,14 @@ import '../widgets/validation_summary_banner.dart';
 
 /// Main calculation interface screen with input widgets
 class FormRunnerScreen extends StatefulWidget {
-  const FormRunnerScreen({super.key});
+  final String? assetPath;
+  final String? titleOverride;
+
+  const FormRunnerScreen({
+    super.key,
+    this.assetPath,
+    this.titleOverride,
+  });
 
   @override
   State<FormRunnerScreen> createState() => _FormRunnerScreenState();
@@ -31,7 +38,8 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
   }
 
   Future<void> _loadForm() async {
-    await _engine.loadForm();
+    final assetPath = widget.assetPath ?? 'assets/forms/transport_fare_calc_v2.json';
+    await _engine.loadForm(assetPath);
     // Create keys and focus nodes for each field
     if (_engine.formDefinition != null) {
       for (final field in _engine.formDefinition!.fields) {
@@ -211,7 +219,9 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     final theme = Theme.of(context);
-    final title = _engine.formDefinition?.title ?? 'Form Runner';
+    final title = widget.titleOverride ?? 
+                  _engine.formDefinition?.title ?? 
+                  'Form Runner';
 
     return AppBar(
       leading: Padding(

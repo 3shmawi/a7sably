@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'home/home_screen.dart';
 import 'ui/theme/app_theme.dart';
-import 'ui/screens/form_runner_screen.dart';
 
 void main() {
   runApp(const A7sablyApp());
@@ -13,12 +13,12 @@ class A7sablyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'A7sably - Calculation Engine',
+      title: 'A7sably - Calculator Library',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
-      home: const FormRunnerScreen(),
+      home: const HomeScreen(),
     );
   }
 }
