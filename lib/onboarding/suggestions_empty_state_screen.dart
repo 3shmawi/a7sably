@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../data/mock_calculator_repository.dart';
+import '../db/database_provider.dart';
 import '../home/home_screen.dart';
 import '../templates/calculator_template.dart';
 import '../templates/template_catalog.dart';
@@ -18,7 +18,7 @@ class SuggestionsEmptyStateScreen extends StatefulWidget {
 
 class _SuggestionsEmptyStateScreenState
     extends State<SuggestionsEmptyStateScreen> {
-  final _repository = MockCalculatorRepository();
+  final _repository = DatabaseProvider().repository;
   final _searchController = TextEditingController();
   String? _selectedCategory;
   String _searchQuery = '';
@@ -283,8 +283,7 @@ class _SuggestionsEmptyStateScreenState
       context,
       MaterialPageRoute(
         builder: (_) => FormRunnerScreen(
-          assetPath: calculator.jsonAssetPath,
-          titleOverride: calculator.title,
+          calculatorId: calculator.id,
         ),
       ),
     );

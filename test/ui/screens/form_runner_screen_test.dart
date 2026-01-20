@@ -9,7 +9,7 @@ void main() {
     testWidgets('builds without errors', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: FormRunnerScreen(),
+          home: FormRunnerScreen(calculatorId: 'test_id'),
         ),
       );
 
@@ -19,7 +19,7 @@ void main() {
     testWidgets('displays loading state initially', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: FormRunnerScreen(),
+          home: FormRunnerScreen(calculatorId: 'test_id'),
         ),
       );
 
@@ -27,15 +27,14 @@ void main() {
       expect(find.text('Loading calculator...'), findsOneWidget);
     });
 
-    testWidgets('displays AppBar with calculate icon', (WidgetTester tester) async {
+    testWidgets('displays AppBar', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: FormRunnerScreen(),
+          home: FormRunnerScreen(calculatorId: 'test_id'),
         ),
       );
 
       expect(find.byType(AppBar), findsOneWidget);
-      expect(find.byIcon(Icons.calculate), findsWidgets);
     });
 
     // Note: Async loading tests are commented out as they require more complex

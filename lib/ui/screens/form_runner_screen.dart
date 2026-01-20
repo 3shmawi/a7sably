@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../db/database_provider.dart';
 import '../../engine/form_engine.dart';
 import '../../home/home_screen.dart';
 import '../widgets/computed_fields_card.dart';
@@ -13,13 +15,11 @@ import '../widgets/validation_summary_banner.dart';
 
 /// Main calculation interface screen with input widgets
 class FormRunnerScreen extends StatefulWidget {
-  final String? assetPath;
-  final String? titleOverride;
+  final String calculatorId;
 
   const FormRunnerScreen({
     super.key,
-    this.assetPath,
-    this.titleOverride,
+    required this.calculatorId,
   });
 
   @override
@@ -30,6 +30,11 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
   late final FormEngine _engine;
   final Map<String, GlobalKey> _fieldKeys = {};
   final Map<String, FocusNode> _focusNodes = {};
+  final _repository = DatabaseProvider().repository;
+  
+  String _calculatorTitle = '';
+  bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -39,18 +44,58 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
   }
 
   Future<void> _loadForm() async {
-    final assetPath = widget.assetPath ?? 'assets/forms/transport_fare_calc_v2.json';
-    await _engine.loadForm(assetPath);
-    // Create keys and focus nodes for each field
-    if (_engine.formDefinition != null) {
-      for (final field in _engine.formDefinition!.fields) {
-        _fieldKeys[field.id] = GlobalKey();
-        
-        // Create focus nodes only for focusable field types
-        if (_isFocusableFieldType(field.type)) {
-          _focusNodes[field.id] = FocusNode();
+    try {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+
+      // Load calculator from database
+      final calculator = await _repository.getById(widget.calculatorId);
+      
+      if (calculator == null) {
+        setState(() {
+          _errorMessage = 'Calculator not found';
+          _isLoading = false;
+        });
+        return;
+      }
+
+      _calculatorTitle = calculator.title;
+
+      // Load JSON - either from asset or inline
+      String jsonContent;
+      if (calculator.jsonAssetPath.isNotEmpty) {
+        jsonContent = await rootBundle.loadString(calculator.jsonAssetPath);
+      } else {
+        // For future inline JSON support
+        jsonContent = '{}'; // placeholder
+      }
+
+      // Parse and load into engine using the new JSON string method
+      await _engine.loadFormFromJson(jsonContent);
+      
+      // Create keys and focus nodes for each field
+      if (_engine.formDefinition != null) {
+        for (final field in _engine.formDefinition!.fields) {
+          _fieldKeys[field.id] = GlobalKey();
+          
+          // Create focus nodes only for focusable field types
+          if (_isFocusableFieldType(field.type)) {
+            _focusNodes[field.id] = FocusNode();
+          }
         }
       }
+
+      setState(() {
+        _isLoading = false;
+      });
+      
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Failed to load calculator: $e';
+        _isLoading = false;
+      });
     }
   }
 
@@ -212,24 +257,28 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: _unfocusAll,
-        child: ListenableBuilder(
-          listenable: _engine,
-          builder: (context, _) {
-            if (_engine.isLoading) {
-              return _buildLoadingState(context);
-            }
+        child: _isLoading
+            ? _buildLoadingState(context)
+            : _errorMessage != null
+                ? _buildCustomErrorState(context)
+                : ListenableBuilder(
+                    listenable: _engine,
+                    builder: (context, _) {
+                      if (_engine.isLoading) {
+                        return _buildLoadingState(context);
+                      }
 
-            if (_engine.isError) {
-              return _buildErrorState(context);
-            }
+                      if (_engine.isError) {
+                        return _buildErrorState(context);
+                      }
 
-            if (_engine.isReady) {
-              return _buildMainContent(context);
-            }
+                      if (_engine.isReady) {
+                        return _buildMainContent(context);
+                      }
 
-            return _buildIdleState(context);
-          },
-        ),
+                      return _buildIdleState(context);
+                    },
+                  ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _navigateToAllCalculators,
@@ -240,9 +289,9 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
-     final title = widget.titleOverride ?? 
-                  _engine.formDefinition?.title ?? 
-                  'Form Runner';
+    final title = _calculatorTitle.isNotEmpty 
+                  ? _calculatorTitle
+                  : (_engine.formDefinition?.title ?? 'Form Runner');
 
     return AppBar(
      automaticallyImplyLeading: false,
@@ -298,6 +347,53 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCustomErrorState(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 64,
+                  color: colorScheme.error,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Error Loading Calculator',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    color: colorScheme.error,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _errorMessage ?? 'Unknown error occurred',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: _loadForm,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

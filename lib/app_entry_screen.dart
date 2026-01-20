@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'data/mock_calculator_repository.dart';
+import 'db/database_provider.dart';
 import 'home/home_screen.dart';
 import 'onboarding/suggestions_empty_state_screen.dart';
 import 'ui/screens/form_runner_screen.dart';
@@ -13,7 +13,7 @@ class AppEntryScreen extends StatefulWidget {
 }
 
 class _AppEntryScreenState extends State<AppEntryScreen> {
-  final _repository = MockCalculatorRepository();
+  final _repository = DatabaseProvider().repository;
   String? _errorMessage;
 
   @override
@@ -51,8 +51,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           context,
           MaterialPageRoute(
             builder: (_) => FormRunnerScreen(
-              assetPath: defaultCalc.jsonAssetPath,
-              titleOverride: defaultCalc.title,
+              calculatorId: defaultCalc.id,
             ),
           ),
         );

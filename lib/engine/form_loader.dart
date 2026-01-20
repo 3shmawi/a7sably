@@ -18,6 +18,20 @@ class FormLoader {
       // Load JSON string from assets
       final jsonString = await rootBundle.loadString(assetPath);
       
+      // Parse and convert to FormDefinition
+      return loadFormFromJson(jsonString);
+    } catch (e) {
+      throw Exception('Failed to load form from asset: $e');
+    }
+  }
+
+  /// Loads a form definition from a JSON string
+  /// 
+  /// Throws:
+  /// - [FormatException] if JSON is malformed
+  /// - [ArgumentError] if required fields are missing
+  static FormDefinition loadFormFromJson(String jsonString) {
+    try {
       // Parse JSON string to Map
       final jsonMap = json.decode(jsonString) as Map<String, dynamic>;
       
@@ -28,7 +42,7 @@ class FormLoader {
     } on ArgumentError catch (e) {
       throw Exception('Invalid form structure: ${e.message}');
     } catch (e) {
-      throw Exception('Failed to load form: $e');
+      throw Exception('Failed to parse form JSON: $e');
     }
   }
 }

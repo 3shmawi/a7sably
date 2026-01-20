@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../data/mock_calculator_repository.dart';
+import '../db/database_provider.dart';
 import '../onboarding/suggestions_empty_state_screen.dart';
 import '../ui/screens/form_runner_screen.dart';
 import 'home_controller.dart';
@@ -19,8 +19,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = HomeController(MockCalculatorRepository());
-    _controller.loadCalculators();
+    _controller = HomeController(DatabaseProvider().repository);
   }
 
   @override
@@ -50,14 +49,16 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: SafeArea(
-        child: ListenableBuilder(
-          listenable: _controller,
-          builder: (context, _) {
-            if (_controller.isLoading) {
+        child: StreamBuilder<List<dynamic>>(
+          stream: _controller.calculatorsStream,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(
                 child: CircularProgressIndicator(),
               );
             }
+
+            final calculators = snapshot.data ?? [];
 
             return Column(
               children: [
@@ -97,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     children: [
                       Text(
-                        '${_controller.filtered.length} calculators',
+                        '${calculators.length} calculators',
                         style: theme.textTheme.titleSmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -192,29 +193,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 // Grid
                 Expanded(
-                  child: _controller.all.isEmpty
+                  child: calculators.isEmpty
                       ? _buildEmptyState(context)
-                      : _controller.filtered.isEmpty
-                          ? Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.search_off,
-                                    size: 64,
-                                    color: colorScheme.onSurfaceVariant
-                                        .withValues(alpha: 0.5),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    'No calculators found',
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
                       : LayoutBuilder(
                           builder: (context, constraints) {
                             // Determine column count based on width
@@ -238,9 +218,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                   mainAxisSpacing: 16,
                                   childAspectRatio: .67,
                                 ),
-                                itemCount: _controller.filtered.length,
+                                itemCount: calculators.length,
                                 itemBuilder: (context, index) {
-                                  final calc = _controller.filtered[index];
+                                  final calc = calculators[index];
                                   return CalculatorCard(
                                     calculator: calc,
                                     index: index,
@@ -279,8 +259,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => FormRunnerScreen(
-          assetPath: calculator.jsonAssetPath,
-          titleOverride: calculator.title,
+          calculatorId: calculator.id,
         ),
       ),
     );

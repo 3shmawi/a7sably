@@ -110,39 +110,65 @@ class FormEngine extends ChangeNotifier {
       // Load form from JSON
       _formDefinition = await FormLoader.loadForm(path);
       
-      // Validate schema
-      _schemaIssues = FormSchemaValidator.validate(_formDefinition!);
-      
-      // If there are schema errors, set error state
-      if (hasSchemaErrors) {
-        _state = EngineState.error;
-        _errorMessage = 'Form has schema validation errors';
-        notifyListeners();
-        return;
-      }
-      
-      // Initialize values map with null for all fields
-      _values.clear();
-      for (final field in _formDefinition!.fields) {
-        _values[field.id] = null;
-      }
-      
-      // Initialize computed fields
-      for (final computed in _formDefinition!.computed) {
-        _values[computed.id] = null;
-      }
-      
-      // Build dependency graph
-      _dependencyGraph = DependencyGraph.build(_formDefinition!);
-      _graphIssues = _dependencyGraph!.issues;
-      
-      _state = EngineState.ready;
-      notifyListeners();
+      // Initialize the form
+      _initializeForm();
     } catch (e) {
       _errorMessage = e.toString();
       _state = EngineState.error;
       notifyListeners();
     }
+  }
+
+  /// Loads a computation specification from a JSON string
+  Future<void> loadFormFromJson(String jsonString) async {
+    _state = EngineState.loading;
+    _errorMessage = null;
+    _schemaIssues = [];
+    notifyListeners();
+
+    try {
+      // Parse form from JSON string
+      _formDefinition = FormLoader.loadFormFromJson(jsonString);
+      
+      // Initialize the form
+      _initializeForm();
+    } catch (e) {
+      _errorMessage = e.toString();
+      _state = EngineState.error;
+      notifyListeners();
+    }
+  }
+
+  /// Common initialization logic after loading form definition
+  void _initializeForm() {
+    // Validate schema
+    _schemaIssues = FormSchemaValidator.validate(_formDefinition!);
+    
+    // If there are schema errors, set error state
+    if (hasSchemaErrors) {
+      _state = EngineState.error;
+      _errorMessage = 'Form has schema validation errors';
+      notifyListeners();
+      return;
+    }
+    
+    // Initialize values map with null for all fields
+    _values.clear();
+    for (final field in _formDefinition!.fields) {
+      _values[field.id] = null;
+    }
+    
+    // Initialize computed fields
+    for (final computed in _formDefinition!.computed) {
+      _values[computed.id] = null;
+    }
+    
+    // Build dependency graph
+    _dependencyGraph = DependencyGraph.build(_formDefinition!);
+    _graphIssues = _dependencyGraph!.issues;
+    
+    _state = EngineState.ready;
+    notifyListeners();
   }
 
   /// Gets the current value for a field
