@@ -106,7 +106,7 @@ class _CalculatorCardState extends State<CalculatorCard>
                           child: Center(
                             child: Text(
                               widget.calculator.icon,
-                              style: const TextStyle(fontSize: 24),
+                              style: const TextStyle(fontSize: 28),
                             ),
                           ),
                         ),

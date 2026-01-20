@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../db/database_provider.dart';
 import '../onboarding/suggestions_empty_state_screen.dart';
 import '../ui/screens/form_runner_screen.dart';
+import 'add_calculator/add_calculator_screen.dart';
 import 'home_controller.dart';
 import 'widgets/calculator_card.dart';
 
@@ -242,9 +243,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showNewCalculatorDialog,
+        onPressed: _showAddCalculatorActions,
         icon: const Icon(Icons.add),
-        label: const Text('New Calculator'),
+        label: const Text('Add Calculator'),
       ),
     );
   }
@@ -400,25 +401,66 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showNewCalculatorDialog() {
-    showDialog(
+  void _showAddCalculatorActions() {
+    showModalBottomSheet(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('New Calculator'),
-        content: const Text(
-          'This feature is coming soon!\n\n'
-          'In the next milestone, you\'ll be able to:\n'
-          '• Create calculators using AI\n'
-          '• Edit calculator JSON\n'
-          '• Customize fields and logic',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: Icon(
+                  Icons.code,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                title: const Text('Add Calculator (JSON)'),
+                subtitle: const Text('Paste and validate calculator JSON'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AddCalculatorScreen(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(
+                  Icons.grid_view,
+                  color: Theme.of(context).colorScheme.secondary,
+                ),
+                title: const Text('Browse Templates'),
+                subtitle: const Text('Choose from pre-made calculators'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const SuggestionsEmptyStateScreen(),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
     );
   }
 

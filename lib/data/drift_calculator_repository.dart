@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:drift/drift.dart';
+import 'package:flutter/services.dart';
 import '../db/app_database.dart';
 import '../templates/calculator_template.dart';
 import 'calculator_repository.dart';
@@ -275,5 +276,79 @@ class DriftCalculatorRepository implements CalculatorRepository {
 
   Future<void> markFirstRunCompleted() async {
     await _db.markFirstRunCompleted();
+  }
+
+  @override
+  Future<CalculatorSummary> addInlineCalculator({
+    required String jsonInline,
+    required String iconName,
+    bool setAsDefault = false,
+  }) async {
+    // Parse JSON to extract metadata
+    final jsonMap = jsonDecode(jsonInline) as Map<String, dynamic>;
+    final title = jsonMap['title'] as String? ?? 'Untitled Calculator';
+    final description = jsonMap['description'] as String? ?? '';
+    final formId = jsonMap['formId'] as String? ?? 'calc_${DateTime.now().millisecondsSinceEpoch}';
+
+    final now = DateTime.now();
+    final id = '${formId}_${now.millisecondsSinceEpoch}';
+
+    final calculator = CalculatorsCompanion.insert(
+      id: id,
+      title: title,
+      description: description,
+      iconName: iconName,
+      isFavorite: const Value(false),
+      isDefault: Value(setAsDefault),
+      version: const Value(1),
+      status: const Value('published'),
+      jsonSourceType: 'inline',
+      jsonAssetPath: const Value(null),
+      jsonInline: Value(jsonInline),
+      createdAt: BigInt.from(now.millisecondsSinceEpoch),
+      updatedAt: BigInt.from(now.millisecondsSinceEpoch),
+      lastUsedAt: BigInt.from(now.millisecondsSinceEpoch),
+    );
+
+    await _db.insertCalculator(calculator);
+
+    if (setAsDefault) {
+      await _db.setDefaultCalculator(id);
+    }
+
+    return CalculatorSummary(
+      id: id,
+      title: title,
+      description: description,
+      icon: iconName,
+      isFavorite: false,
+      isDefault: setAsDefault,
+      jsonAssetPath: '',
+      createdAt: now,
+      lastUsedAt: now,
+      version: 'v1',
+      status: 'published',
+    );
+  }
+
+  @override
+  Future<String> getJsonById(String id) async {
+    final calc = await _db.getCalculatorById(id);
+    
+    if (calc == null) {
+      throw Exception('Calculator not found: $id');
+    }
+
+    // If inline JSON, return it directly
+    if (calc.jsonSourceType == 'inline' && calc.jsonInline != null) {
+      return calc.jsonInline!;
+    }
+
+    // If asset, load from bundle
+    if (calc.jsonSourceType == 'asset' && calc.jsonAssetPath != null) {
+      return await rootBundle.loadString(calc.jsonAssetPath!);
+    }
+
+    throw Exception('Calculator has no JSON source');
   }
 }

@@ -63,14 +63,8 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
 
       _calculatorTitle = calculator.title;
 
-      // Load JSON - either from asset or inline
-      String jsonContent;
-      if (calculator.jsonAssetPath.isNotEmpty) {
-        jsonContent = await rootBundle.loadString(calculator.jsonAssetPath);
-      } else {
-        // For future inline JSON support
-        jsonContent = '{}'; // placeholder
-      }
+      // Load JSON - repository handles both asset and inline
+      final jsonContent = await _repository.getJsonById(widget.calculatorId);
 
       // Parse and load into engine using the new JSON string method
       await _engine.loadFormFromJson(jsonContent);

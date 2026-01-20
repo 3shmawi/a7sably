@@ -285,4 +285,20 @@ class MockCalculatorRepository implements CalculatorRepository {
       ),
     ];
   }
+
+  @override
+  Future<CalculatorSummary> addInlineCalculator({
+    required String jsonInline,
+    required String iconName,
+    bool setAsDefault = false,
+  }) async {
+    // Mock implementation - not used in production
+    throw UnimplementedError('Mock repository does not support inline calculators');
+  }
+
+  @override
+  Future<String> getJsonById(String id) async {
+    // Mock implementation - not used in production
+    throw UnimplementedError('Mock repository does not support getJsonById');
+  }
 }

@@ -36,4 +36,17 @@ abstract class CalculatorRepository {
 
   /// Update a calculator
   Future<void> update(CalculatorSummary calculator);
+
+  /// Add calculator from inline JSON
+  /// [jsonInline] - The JSON string content
+  /// [iconName] - Icon name for the calculator
+  /// [setAsDefault] - Whether to set as default calculator
+  Future<CalculatorSummary> addInlineCalculator({
+    required String jsonInline,
+    required String iconName,
+    bool setAsDefault = false,
+  });
+
+  /// Get the JSON content for a calculator (either from asset or inline)
+  Future<String> getJsonById(String id);
 }
