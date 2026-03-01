@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/field_definition.dart';
+import '../../utils/text_direction_helper.dart';
 
 /// Material 3 Card widget displaying input field metadata
 /// 
@@ -60,6 +61,7 @@ class FieldListItem extends StatelessWidget {
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: field.required ? FontWeight.bold : FontWeight.normal,
                       ),
+                      textDirection: TextDirectionHelper.getTextDirection(field.label),
                     ),
                   ),
                   const SizedBox(width: 8),

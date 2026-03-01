@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../engine/form_engine.dart';
 import '../../../models/field_definition.dart';
+import '../../../utils/text_direction_helper.dart';
 import '../../field_type_ui.dart';
 
 /// Number input field widget with constraints
@@ -88,6 +89,7 @@ class _NumberFieldWidgetState extends State<NumberFieldWidget> {
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: widget.field.required ? FontWeight.bold : FontWeight.normal,
                         ),
+                        textDirection: TextDirectionHelper.getTextDirection(widget.field.label),
                       ),
                     ),
                     if (widget.field.required)

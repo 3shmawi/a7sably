@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../engine/results/result_output.dart';
 import '../../engine/results/result_issue.dart';
+import '../../utils/text_direction_helper.dart';
 
 /// Card displaying result messages
 class ResultsCard extends StatelessWidget {
@@ -122,6 +123,7 @@ class ResultsCard extends StatelessWidget {
                         color: textColor,
                         fontWeight: FontWeight.bold,
                       ),
+                      textDirection: TextDirectionHelper.getTextDirection(result.title),
                     ),
                     const SizedBox(height: 4),
                   ],
@@ -132,6 +134,7 @@ class ResultsCard extends StatelessWidget {
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: textColor,
                     ),
+                    textDirection: TextDirectionHelper.getTextDirection(result.renderedMessage),
                   ),
                 ],
               ),

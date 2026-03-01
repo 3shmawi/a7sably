@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../engine/form_engine.dart';
 import '../../../models/field_definition.dart';
+import '../../../utils/text_direction_helper.dart';
 import '../../field_type_ui.dart';
 
 /// Text input field widget
@@ -74,6 +75,7 @@ class _TextFieldWidgetState extends State<TextFieldWidget> {
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: widget.field.required ? FontWeight.bold : FontWeight.normal,
                         ),
+                        textDirection: TextDirectionHelper.getTextDirection(widget.field.label),
                       ),
                     ),
                     if (widget.field.required)
@@ -93,6 +95,7 @@ class _TextFieldWidgetState extends State<TextFieldWidget> {
                   focusNode: widget.focusNode,
                   keyboardType: FieldTypeUI.keyboardFor(widget.field.type),
                   textInputAction: widget.textInputAction ?? TextInputAction.done,
+                  textDirection: TextDirectionHelper.getTextDirection(_controller.text),
                   decoration: InputDecoration(
                     hintText: widget.field.ui?.hint,
                     prefixIcon: Icon(FieldTypeUI.iconFor(widget.field.type)),

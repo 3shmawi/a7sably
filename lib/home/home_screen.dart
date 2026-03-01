@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../db/database_provider.dart';
+import '../history/calculator_history_screen.dart';
 import '../onboarding/suggestions_empty_state_screen.dart';
 import '../ui/screens/form_runner_screen.dart';
 import 'add_calculator/add_calculator_screen.dart';
@@ -287,6 +288,26 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 8),
+              // History action
+              ListTile(
+                leading: Icon(
+                  Icons.history,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                title: const Text('History'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CalculatorHistoryScreen(
+                        calculatorId: calculator.id,
+                        calculatorTitle: calculator.title,
+                      ),
+                    ),
+                  );
+                },
+              ),
               // Default actions
               if (!calculator.isDefault)
                 ListTile(

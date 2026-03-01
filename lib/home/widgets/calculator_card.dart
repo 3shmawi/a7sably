@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../data/models/calculator_summary.dart';
+import '../../utils/text_direction_helper.dart';
 
 class CalculatorCard extends StatefulWidget {
   final CalculatorSummary calculator;
@@ -140,6 +141,7 @@ class _CalculatorCardState extends State<CalculatorCard>
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirectionHelper.getTextDirection(widget.calculator.title),
                     ),
 
                     const SizedBox(height: 4),
@@ -152,6 +154,7 @@ class _CalculatorCardState extends State<CalculatorCard>
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirectionHelper.getTextDirection(widget.calculator.description),
                     ),
 
                     const Spacer(),

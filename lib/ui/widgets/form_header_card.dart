@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/form_definition.dart';
+import '../../utils/text_direction_helper.dart';
 
 /// Header card displaying form metadata
 class FormHeaderCard extends StatelessWidget {
@@ -36,6 +37,7 @@ class FormHeaderCard extends StatelessWidget {
                     style: theme.textTheme.headlineMedium?.copyWith(
                       color: colorScheme.onSurface,
                     ),
+                    textDirection: TextDirectionHelper.getTextDirection(form.title),
                   ),
                 ),
               ],
@@ -49,6 +51,7 @@ class FormHeaderCard extends StatelessWidget {
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
+                textDirection: TextDirectionHelper.getTextDirection(form.description),
               ),
             ],
 

@@ -1,8 +1,7 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../db/database_provider.dart';
 import '../../engine/form_engine.dart';
+import '../../history/calculator_history_screen.dart';
 import '../../home/home_screen.dart';
 import '../widgets/computed_fields_card.dart';
 import '../widgets/debug_values_card.dart';
@@ -216,32 +215,6 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
         duration: Duration(seconds: 2),
       ),
     );
-
-    // Show values dialog
-    _showValuesDialog();
-  }
-
-  void _showValuesDialog() {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Current Values'),
-          content: SingleChildScrollView(
-            child: SelectableText(
-              const JsonEncoder.withIndent('  ').convert(_engine.values),
-              style: const TextStyle(fontFamily: 'monospace'),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   @override
@@ -291,6 +264,11 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
      automaticallyImplyLeading: false,
       title: Text(title),
       actions: [
+        IconButton(
+          icon: const Icon(Icons.history),
+          onPressed: _navigateToHistory,
+          tooltip: 'History',
+        ),
         if (_engine.isReady)
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -298,6 +276,18 @@ class _FormRunnerScreenState extends State<FormRunnerScreen> {
             tooltip: 'Reload form',
           ),
       ],
+    );
+  }
+
+  void _navigateToHistory() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CalculatorHistoryScreen(
+          calculatorId: widget.calculatorId,
+          calculatorTitle: _calculatorTitle,
+        ),
+      ),
     );
   }
 
