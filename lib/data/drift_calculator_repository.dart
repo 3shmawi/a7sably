@@ -351,4 +351,41 @@ class DriftCalculatorRepository implements CalculatorRepository {
 
     throw Exception('Calculator has no JSON source');
   }
+
+  // --- History Methods ---
+
+  @override
+  Stream<List<RunSessionSummary>> watchRunsForCalculator(String calculatorId) {
+    return watchRunSessions(calculatorId);
+  }
+
+  @override
+  Future<RunSessionSummary?> getRunById(String runId) async {
+    final session = await _db.getRunSessionById(runId);
+    
+    if (session == null) {
+      return null;
+    }
+
+    return RunSessionSummary(
+      id: session.id,
+      calculatorId: session.calculatorId,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(session.createdAt.toInt()),
+      inputValues: jsonDecode(session.inputValuesJson) as Map<String, dynamic>,
+      computedValues: jsonDecode(session.computedValuesJson) as Map<String, dynamic>,
+      ruleResults: jsonDecode(session.ruleResultsJson) as List<dynamic>,
+      resultOutputs: jsonDecode(session.resultOutputsJson) as List<dynamic>,
+      outcome: session.outcome,
+    );
+  }
+
+  @override
+  Future<void> deleteRun(String runId) async {
+    await _db.deleteRunSession(runId);
+  }
+
+  @override
+  Future<void> clearRunsForCalculator(String calculatorId) async {
+    await _db.clearRunsForCalculator(calculatorId);
+  }
 }

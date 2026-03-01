@@ -204,8 +204,20 @@ class AppDatabase extends _$AppDatabase {
         .watch();
   }
 
+  Future<RunSession?> getRunSessionById(String id) {
+    return (select(runSessions)..where((session) => session.id.equals(id))).getSingleOrNull();
+  }
+
   Future<void> insertRunSession(RunSessionsCompanion session) {
     return into(runSessions).insert(session);
+  }
+
+  Future<void> deleteRunSession(String id) {
+    return (delete(runSessions)..where((session) => session.id.equals(id))).go();
+  }
+
+  Future<void> clearRunsForCalculator(String calculatorId) {
+    return (delete(runSessions)..where((session) => session.calculatorId.equals(calculatorId))).go();
   }
 
   // App settings queries

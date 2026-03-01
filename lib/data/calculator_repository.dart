@@ -1,4 +1,5 @@
 import 'models/calculator_summary.dart';
+import 'models/run_session_summary.dart';
 import '../templates/calculator_template.dart';
 
 /// Repository interface for calculator operations
@@ -49,4 +50,18 @@ abstract class CalculatorRepository {
 
   /// Get the JSON content for a calculator (either from asset or inline)
   Future<String> getJsonById(String id);
+
+  // --- History Methods ---
+
+  /// Watch run sessions for a specific calculator (ordered by createdAt DESC)
+  Stream<List<RunSessionSummary>> watchRunsForCalculator(String calculatorId);
+
+  /// Get a specific run session by ID
+  Future<RunSessionSummary?> getRunById(String runId);
+
+  /// Delete a single run session
+  Future<void> deleteRun(String runId);
+
+  /// Clear all run sessions for a specific calculator
+  Future<void> clearRunsForCalculator(String calculatorId);
 }

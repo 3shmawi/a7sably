@@ -1,5 +1,6 @@
 import 'calculator_repository.dart';
 import 'models/calculator_summary.dart';
+import 'models/run_session_summary.dart';
 import '../templates/calculator_template.dart';
 
 /// Mock repository for development
@@ -300,5 +301,29 @@ class MockCalculatorRepository implements CalculatorRepository {
   Future<String> getJsonById(String id) async {
     // Mock implementation - not used in production
     throw UnimplementedError('Mock repository does not support getJsonById');
+  }
+
+  // --- History Methods ---
+
+  @override
+  Stream<List<RunSessionSummary>> watchRunsForCalculator(String calculatorId) {
+    // Mock implementation - returns empty stream
+    return Stream.value([]);
+  }
+
+  @override
+  Future<RunSessionSummary?> getRunById(String runId) async {
+    // Mock implementation - returns null
+    return null;
+  }
+
+  @override
+  Future<void> deleteRun(String runId) async {
+    // Mock implementation - does nothing
+  }
+
+  @override
+  Future<void> clearRunsForCalculator(String calculatorId) async {
+    // Mock implementation - does nothing
   }
 }
