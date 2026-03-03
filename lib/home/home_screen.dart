@@ -3,7 +3,9 @@ import '../db/database_provider.dart';
 import '../history/calculator_history_screen.dart';
 import '../onboarding/suggestions_empty_state_screen.dart';
 import '../ui/screens/form_runner_screen.dart';
+import '../../config/schema_gen_config.dart';
 import 'add_calculator/add_calculator_screen.dart';
+import 'add_calculator/generate_calculator_screen.dart';
 import 'home_controller.dart';
 import 'widgets/calculator_card.dart';
 
@@ -460,6 +462,24 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
+              if (SchemaGenConfig.isEnabled)
+                ListTile(
+                  leading: Icon(
+                    Icons.auto_awesome,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  title: const Text('Generate with AI'),
+                  subtitle: const Text('Describe the calculator and get JSON'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const GenerateCalculatorScreen(),
+                      ),
+                    );
+                  },
+                ),
               ListTile(
                 leading: Icon(
                   Icons.grid_view,

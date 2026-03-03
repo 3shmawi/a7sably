@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../config/schema_gen_config.dart';
 import '../../db/database_provider.dart';
+import 'generate_calculator_screen.dart';
 import '../../ui/screens/form_runner_screen.dart';
 import 'add_calculator_controller.dart';
 import 'widgets/calculator_preview_card.dart';
@@ -10,7 +12,10 @@ import 'widgets/validation_results.dart';
 
 /// Screen for adding a calculator by pasting JSON
 class AddCalculatorScreen extends StatefulWidget {
-  const AddCalculatorScreen({super.key});
+  const AddCalculatorScreen({super.key, this.initialJsonString});
+
+  /// If set, the editor is pre-filled with this JSON and validation is run.
+  final String? initialJsonString;
 
   @override
   State<AddCalculatorScreen> createState() => _AddCalculatorScreenState();
@@ -25,6 +30,15 @@ class _AddCalculatorScreenState extends State<AddCalculatorScreen> {
     super.initState();
     _controller = AddCalculatorController(DatabaseProvider().repository);
     _textController = TextEditingController();
+    final initial = widget.initialJsonString;
+    if (initial != null && initial.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _textController.text = initial;
+        _controller.setText(initial);
+        _controller.validate();
+      });
+    }
   }
 
   @override
@@ -43,6 +57,19 @@ class _AddCalculatorScreenState extends State<AddCalculatorScreen> {
       appBar: AppBar(
         title: const Text('Add Calculator'),
         actions: [
+          if (SchemaGenConfig.isEnabled)
+            IconButton(
+              icon: const Icon(Icons.auto_awesome),
+              tooltip: 'Generate with AI',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const GenerateCalculatorScreen(),
+                  ),
+                );
+              },
+            ),
           IconButton(
             icon: const Icon(Icons.help_outline),
             tooltip: 'Help',

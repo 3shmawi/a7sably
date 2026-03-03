@@ -48,6 +48,9 @@ dependencies:
   # Internationalization and date formatting
   intl: ^0.20.0
 
+  # HTTP client for schema generation API
+  http: ^1.2.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
