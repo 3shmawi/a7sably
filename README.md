@@ -1,5 +1,9 @@
 # a7sably
 
+<p align="center">
+  <img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png" alt="a7sably logo" width="160" />
+</p>
+
 A7sably is a Flutter app that lets users create and run custom calculators from plain-language prompts.
 
 ## What this app does
