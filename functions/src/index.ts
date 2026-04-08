@@ -5,12 +5,15 @@ import { setGlobalOptions } from "firebase-functions/v2";
 import { onRequest } from "firebase-functions/v2/https";
 import { validateGenerateRequest } from "./validateRequest";
 import { generateWithGemini } from "./gemini";
+import { enhancePromptWithOpenAI } from "./openai";
+import { enhancePrompt } from "./promptEnhancer";
 import { parseJsonFromResponse } from "./parseJsonFromResponse";
 import { validateSchemaStrictish } from "./validateSchemaStrictish";
+import { validateMatchesRequirement } from "./validateMatchesRequirement";
 import { verifySchemaMatchesRequirement } from "./gemini";
 
-/** Increase if complex requirements often need more tries; each attempt = 1 generate + 1 verify call. */
-const MAX_ATTEMPTS = 8;
+/** Increase if complex requirements often need more tries. */
+const MAX_ATTEMPTS = 12;
 
 const SYSTEM_GUARDRAILS =
   "Return ONLY JSON. No markdown.\n" +
@@ -18,8 +21,8 @@ const SYSTEM_GUARDRAILS =
   "If requirement says 3 numbers, you must output 3 number fields.\n" +
   "If requirement describes conditional logic, you MUST implement it in computed expressions.\n\n";
 
-/** Deploy with: firebase functions:secrets:set A7SABLY_GEMINI_API_KEY */
-const geminiApiKeySecret = defineSecret("A7SABLY_GEMINI_API_KEY");
+/** Single secret containing JSON: { "GEMINI_API_KEY": "...", "OPENAI_API_KEY": "..." }. See secrets.example.json */
+const a7sablySecrets = defineSecret("A7SABLY_SECRETS");
 
 function getSchemaSpec(): string {
   const specPath = path.join(__dirname, "..", "schema-spec.md");
@@ -30,23 +33,41 @@ function getSchemaSpec(): string {
   }
 }
 
-/** Prefer secret (deployed); fall back to process.env for local/emulator. */
-function getGeminiApiKey(): string {
+interface A7sablySecrets {
+  GEMINI_API_KEY?: string;
+  OPENAI_API_KEY?: string;
+}
+
+function getSecrets(): A7sablySecrets {
   try {
-    const fromSecret = geminiApiKeySecret.value();
-    if (fromSecret && fromSecret.trim().length > 0) {
-      return fromSecret.trim();
+    const raw = a7sablySecrets.value();
+    if (!raw || raw.trim().length === 0) {
+      throw new Error("A7SABLY_SECRETS is empty");
     }
-  } catch {
-    // Secret not set (e.g. emulator); use env
+    const parsed = JSON.parse(raw) as A7sablySecrets;
+    return parsed;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Failed to load A7SABLY_SECRETS";
+    throw new Error(`${msg}. Set with: firebase functions:secrets:set A7SABLY_SECRETS (value = secrets.example.json content)`);
   }
-  const fromEnv = process.env.A7SABLY_GEMINI_API_KEY;
-  if (fromEnv && fromEnv.trim().length > 0) {
-    return fromEnv.trim();
+}
+
+function getGeminiApiKey(): string {
+  const secrets = getSecrets();
+  const key = secrets.GEMINI_API_KEY?.trim();
+  if (!key) {
+    throw new Error("A7SABLY_SECRETS must contain GEMINI_API_KEY");
   }
-  throw new Error(
-    "A7SABLY_GEMINI_API_KEY is not set. Set the secret with: firebase functions:secrets:set A7SABLY_GEMINI_API_KEY"
-  );
+  return key;
+}
+
+function getOpenAIApiKey(): string | null {
+  const secrets = getSecrets();
+  const key = secrets.OPENAI_API_KEY?.trim();
+  if (!key || key.toLowerCase() === "disabled") {
+    return null;
+  }
+  return key;
 }
 
 function sendError(res: { status: (n: number) => void; setHeader: (a: string, b: string) => void; send: (s: string) => void }, status: number, code: string, error: string) {
@@ -58,14 +79,16 @@ function sendError(res: { status: (n: number) => void; setHeader: (a: string, b:
 function buildRetryPromptForValidationFailure(
   previousJson: unknown,
   validationError: string,
-  userRequirement: string
+  userRequirement: string,
+  enhancedRequirement: string
 ): string {
   return (
     `The previous response failed validation. You MUST fix the schema and output only the corrected JSON (no markdown, no explanation).\n\n` +
-    `ORIGINAL REQUIREMENT (implement this exactly):\n"${userRequirement}"\n\n` +
-    `WHY IT FAILED (address this): ${validationError}\n\n` +
-    `CHECKLIST: Implement the requirement exactly (correct inputs, computed fields, and logic). Do not output a different calculator. Fix the error above. Output ONLY raw JSON.\n\n` +
-    `Previous JSON (fix and return a new version):\n${JSON.stringify(previousJson, null, 2)}`
+    `ORIGINAL REQUIREMENT:\n"${userRequirement}"\n\n` +
+    `STRUCTURED REQUIREMENT (implement exactly):\n${enhancedRequirement}\n\n` +
+    `WHY IT FAILED (address this specifically): ${validationError}\n\n` +
+    `Fix ONLY the error above. Do not change correct parts. Output ONLY raw JSON.\n\n` +
+    `Previous JSON (fix and return):\n${JSON.stringify(previousJson, null, 2)}`
   );
 }
 
@@ -79,7 +102,7 @@ function buildRetryPromptForInvalidJson(): string {
 setGlobalOptions({ region: "europe-west1" });
 
 export const generateCalculatorSchema = onRequest(
-  { cors: true, secrets: [geminiApiKeySecret] },
+  { cors: true, secrets: [a7sablySecrets] },
   async (req, res) => {
     if (req.method !== "POST") {
       sendError(res, 405, "INVALID_REQUEST", "Method not allowed");
@@ -101,14 +124,16 @@ export const generateCalculatorSchema = onRequest(
     }
 
     const { prompt, language } = validation;
-    let apiKey: string;
+    let geminiApiKey: string;
     try {
-      apiKey = getGeminiApiKey();
+      geminiApiKey = getGeminiApiKey();
     } catch (e) {
-      const message = e instanceof Error ? e.message : "API key not configured";
+      const message = e instanceof Error ? e.message : "Gemini API key not configured";
       sendError(res, 502, "INTERNAL_ERROR", message);
       return;
     }
+
+    const openaiApiKey = getOpenAIApiKey();
 
     const schemaSpec = getSchemaSpec();
     const languageNote =
@@ -117,23 +142,58 @@ export const generateCalculatorSchema = onRequest(
         : "";
     const systemPrompt = `${SYSTEM_GUARDRAILS}${schemaSpec}${languageNote}`;
 
+    let enhancedRequirement: string;
+    try {
+      if (openaiApiKey) {
+        try {
+          enhancedRequirement = await enhancePromptWithOpenAI({
+            userPrompt: prompt,
+            apiKey: openaiApiKey,
+          });
+        } catch (openaiErr) {
+          const errMsg = openaiErr instanceof Error ? openaiErr.message : String(openaiErr);
+          if (errMsg.includes("429") || errMsg.includes("insufficient_quota") || errMsg.includes("quota")) {
+            console.warn("OpenAI quota exceeded, falling back to Gemini for enhancement:", errMsg);
+            enhancedRequirement = await enhancePrompt({ userPrompt: prompt, geminiApiKey });
+          } else {
+            throw openaiErr;
+          }
+        }
+      } else {
+        enhancedRequirement = await enhancePrompt({
+          userPrompt: prompt,
+          geminiApiKey,
+        });
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Prompt enhancement failed";
+      console.error("enhancePrompt error:", msg);
+      sendError(res, 502, "ENHANCEMENT_FAILED", msg);
+      return;
+    }
+
     let lastParsed: unknown = null;
     let lastValidationError: string = "";
     let rawResponse: string;
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const temperature = attempt <= 4 ? 0 : attempt <= 8 ? 0.2 : 0.3;
       const userPrompt =
         attempt === 1
-          ? `Generate a calculator that matches this requirement exactly.\nDo NOT output unrelated templates (e.g. rectangle/area or average of 2 numbers). Must match requirement EXACTLY.\n\n${prompt}`
+          ? `Generate a calculator that matches this requirement exactly.\n\n` +
+            `STRUCTURED REQUIREMENT:\n${enhancedRequirement}\n\n` +
+            `ORIGINAL USER REQUEST (for context): "${prompt}"\n\n` +
+            `Do NOT output unrelated templates. Must match requirement EXACTLY. Output ONLY raw JSON.`
           : lastValidationError
-            ? buildRetryPromptForValidationFailure(lastParsed, lastValidationError, prompt)
+            ? buildRetryPromptForValidationFailure(lastParsed, lastValidationError, prompt, enhancedRequirement)
             : buildRetryPromptForInvalidJson();
 
       try {
         rawResponse = await generateWithGemini({
           systemPrompt,
           userPrompt,
-          apiKey,
+          apiKey: geminiApiKey,
+          temperature,
         });
       } catch (e) {
         const message = e instanceof Error ? e.message : "LLM request failed";
@@ -160,13 +220,20 @@ export const generateCalculatorSchema = onRequest(
         continue;
       }
 
+      const patternMatch = validateMatchesRequirement(parsed, prompt);
+      if (!patternMatch.valid) {
+        lastValidationError = patternMatch.message;
+        console.log(`generateCalculatorSchema attempt ${attempt} pattern match failure: ${patternMatch.message}`);
+        continue;
+      }
+
       let verify: { match: true } | { match: false; reason: string };
       try {
-        verify = await verifySchemaMatchesRequirement(apiKey, prompt, JSON.stringify(parsed, null, 2));
+        verify = await verifySchemaMatchesRequirement(geminiApiKey, prompt, JSON.stringify(parsed, null, 2));
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Verification request failed";
         lastValidationError = msg;
-        console.log(`generateCalculatorSchema attempt ${attempt} verifySchemaMatchesRequirement error: ${msg}`);
+        console.log(`generateCalculatorSchema attempt ${attempt} verify error: ${msg}`);
         continue;
       }
       if (!verify.match) {

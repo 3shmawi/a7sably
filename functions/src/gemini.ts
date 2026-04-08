@@ -10,10 +10,11 @@ export interface GeminiGenerateParams {
   systemPrompt: string;
   userPrompt: string;
   apiKey: string;
+  temperature?: number;
 }
 
 export async function generateWithGemini(params: GeminiGenerateParams): Promise<string> {
-  const { systemPrompt, userPrompt, apiKey } = params;
+  const { systemPrompt, userPrompt, apiKey, temperature = 0.2 } = params;
   const url = `${GEMINI_BASE}/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const body = {
@@ -27,7 +28,7 @@ export async function generateWithGemini(params: GeminiGenerateParams): Promise<
       },
     ],
     generationConfig: {
-      temperature: 0.2,
+      temperature,
       maxOutputTokens: 2048,
       topP: 0.95,
     },
@@ -83,7 +84,7 @@ export async function verifySchemaMatchesRequirement(
     `The user asked for this calculator:\n\n"${userRequirement.replace(/"/g, '\\"')}"\n\n` +
     `We generated this JSON schema:\n\n${schemaJson}\n\n` +
     `Does this schema correctly and fully implement what the user asked for? ` +
-    `Reply with exactly one line: either MATCH or MISMATCH: <short reason in one sentence>.`;
+    `Reply with exactly one line: either MATCH or MISMATCH: <concrete fix in one sentence, e.g. "Add third field c, change avg to (a+b+c)/3">.`;
 
   const body = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
