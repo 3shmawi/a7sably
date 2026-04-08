@@ -1,16 +1,26 @@
 # a7sably
 
-A7sably turns any complex formula or calculation into a simple tool at your fingertips.
+A7sably is a Flutter app that lets users create and run custom calculators from plain-language prompts.
 
-## Getting Started
+## What this app does
 
-This project is a starting point for a Flutter application.
+- Converts a user idea (for example, "average of 3 numbers" or pricing rules) into a calculator schema.
+- Generates calculator definitions through Firebase Cloud Functions using an LLM pipeline.
+- Stores and displays created calculators and run history in the app.
+- Supports RTL-aware UI flows and localized calculator behavior.
 
-A few resources to get you started if this is your first Flutter project:
+## Architecture at a glance
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+- **Flutter client** for calculator creation, execution, and history.
+- **Firebase Functions backend** for prompt enhancement, schema generation, and validation.
+- **Local persistence** for saved calculators and previous runs.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Backend notes
+
+The `functions` service uses a multi-step generation pipeline:
+
+1. Prompt enhancement (OpenAI or Gemini fallback)
+2. Schema generation (Gemini)
+3. Validation and requirement matching checks
+
+See `functions/README.md` for API setup, secrets, and deployment details.
